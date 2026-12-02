@@ -25,7 +25,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: {
-    command: 'dotnet run --project ../src/VkMusic.Server -c Release --no-build',
+    command: 'dotnet run --project ../src/VkMusic.Server -c Release',
     url: 'http://127.0.0.1:5100/api/health',
     timeout: 120_000,
     reuseExistingServer: false,

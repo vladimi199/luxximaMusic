@@ -70,7 +70,10 @@ export function TrackList({
           <div
             key={`${track.key}-${index}`}
             className={cn('track-row', active && 'is-active')}
-            onDoubleClick={() => onPlay(track, index)}
+            onClick={(event) => {
+              if ((event.target as HTMLElement).closest('button, input, a')) return;
+              onPlay(track, index);
+            }}
           >
             <button
               type="button"

@@ -273,10 +273,20 @@ export function PlayerProvider({ children }: { children: ReactNode }): React.JSX
     }
     element.src = streamUrl(current.key);
     setDuration(current.durationSec);
+    // Источник меняем только при смене трека. Если менять его при каждом
+    // изменении playing, пауза сбрасывает src и воспроизведение начинается
+    // заново с нуля.
+  }, [current, audio]);
+
+  useEffect(() => {
+    const element = audio();
+    if (!current) return;
     if (playing) {
       void element.play().catch(() => setPlaying(false));
+    } else {
+      element.pause();
     }
-  }, [current, audio, playing]);
+  }, [playing, current, audio]);
 
   useEffect(() => {
     if (!current) return;
