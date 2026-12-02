@@ -69,7 +69,6 @@ public partial class MainWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _handle = new WindowInteropHelper(this).Handle;
-        Native.EnableAcrylic(_handle, 0xA6);
         Native.UseImmersiveDarkMode(_handle);
         Native.RoundCorners(_handle);
 
@@ -83,6 +82,14 @@ public partial class MainWindow : Window
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // Клик по неактивному окну должен активировать его и сразу доходить до WebView2,
+        // иначе первый клик «съедается» активацией.
+        if (msg == 0x0021) // WM_MOUSEACTIVATE
+        {
+            handled = true;
+            return new IntPtr(1); // MA_ACTIVATE
+        }
+
         if (msg == Native.WmHotkey)
         {
             switch (wParam.ToInt32())

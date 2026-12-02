@@ -87,7 +87,8 @@ Running 1 test using 1 worker
 Запуск: `src/VkMusic.Desktop/bin/Release/net10.0-windows/VkMusicDesktop.exe`.
 
 - Окно `VK Music Desktop` создано, процесс отвечает, заголовок окна есть.
-- Заголовок входа с drag/minimize/close отрисован, акрил и прозрачность включены.
+- Заголовок входа с drag/minimize/close отрисован; окно непрозрачное, тёмное,
+  системный acrylic отключён (иначе layered-окно пропускает клики к WebView2).
 - Через CDP (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`)
   выполнен клик «Попробовать демо», затем воспроизведение трека:
   `now: Night Drive / Neon Tape`.
@@ -123,6 +124,25 @@ MainWindowTitle : VK Music Desktop
 ```
 
 Данные созданы рядом: `data/cache`, `data/logs`, `data/WebView2`, `data/.app-token`.
+
+## 7.1. Исправление кликов в десктопе
+
+Симптом: кнопки «не нажимаются», клик уводит окно на задний план.
+
+Причина: `AllowsTransparency="True"` делал WPF-окно layered. Область WebView2
+рисовалась с alpha = 0, а Windows для layered-окон пропускает клики сквозь
+прозрачные пиксели — нажатие уходило в окно под приложением.
+
+Исправление:
+- `AllowsTransparency="False"`, `Background="#0B0F1A"` (`MainWindow.xaml`);
+- убран вызов `SetWindowCompositionAttribute`/acrylic — он больше не нужен;
+- `WM_MOUSEACTIVATE` → `MA_ACTIVATE`, чтобы первый клик по неактивному окну
+  активировал его и сразу доходил до WebView2.
+
+Проверка после фикса: сборка 0 ошибок / 0 предупреждений; Core 49/49;
+Server 6/6; Playwright 1 passed; демо-вход синтетическим кликом при активном
+окне проходит; publish 184.4 MB. Клик по неактивному окну нужно подтвердить
+в интерактивной сессии — автотест не может надёжно воспроизвести фокус.
 
 ## 8. Итог по критериям приёмки
 
