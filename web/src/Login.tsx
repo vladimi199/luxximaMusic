@@ -82,6 +82,7 @@ export function Login(): React.JSX.Element {
   const submitToken = async (): Promise<void> => {
     setBusy(true);
     setError(null);
+    setHint(null);
     try {
       const info = await api.token(token.trim());
       setAuth(info);
@@ -89,6 +90,7 @@ export function Login(): React.JSX.Element {
       else toast('Вход выполнен', 'success');
     } catch (err) {
       setError(describe(err));
+      setHint(null);
     } finally {
       setBusy(false);
     }
@@ -166,7 +168,7 @@ export function Login(): React.JSX.Element {
           <button type="button" className={cn(mode === 'password' && 'active')} onClick={() => { setMode('password'); setStep('credentials'); setError(null); }}>
             Телефон
           </button>
-          <button type="button" className={cn(mode === 'token' && 'active')} onClick={() => setMode('token')}>
+          <button type="button" className={cn(mode === 'token' && 'active')} onClick={() => { setMode('token'); setStep('credentials'); setHint(null); setError(null); }}>
             Токен
           </button>
         </div>
