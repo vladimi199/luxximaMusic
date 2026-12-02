@@ -128,8 +128,43 @@ public sealed class VkAuthService : IVkAuthService
 
     public async Task<AuthSession> ImportTokenAsync(string token, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(token)) throw new ArgumentException("Токен пуст", nameof(token));
-        return await ValidateTokenAsync(token.Trim(), AuthProvider.ManualToken, ct).ConfigureAwait(false);
+        var normalized = NormalizeAccessToken(token);
+        if (string.IsNullOrWhiteSpace(normalized))
+            throw new ArgumentException("Токен пуст", nameof(token));
+        return await ValidateTokenAsync(normalized, AuthProvider.ManualToken, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Принимает и «сырой» токен, и URL после OAuth-redirect
+    /// (https://oauth.vk.com/blank.html#access_token=...&expires_in=...),
+    /// и строку вида access_token=..., и Bearer-заголовок.
+    /// </summary>
+    public static string NormalizeAccessToken(string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return string.Empty;
+
+        var text = token.Trim().Trim('"', '\'').Trim();
+        if (text.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            text = text["Bearer ".Length..].Trim();
+
+        var marker = text.IndexOf("access_token=", StringComparison.OrdinalIgnoreCase);
+        if (marker >= 0)
+        {
+            text = text[(marker + "access_token=".Length)..];
+            var stop = text.IndexOfAny(new[] { '&', '#', '"', '\'', ' ', '\r', '\n', '\t' });
+            if (stop >= 0) text = text[..stop];
+
+            try
+            {
+                text = Uri.UnescapeDataString(text);
+            }
+            catch (UriFormatException)
+            {
+                // оставляем как есть — VK вернёт понятную ошибку
+            }
+        }
+
+        return text.Trim().Trim('"', '\'').Trim();
     }
 
     public async Task<AuthSession> ValidateTokenAsync(string token, AuthProvider provider, CancellationToken ct = default)

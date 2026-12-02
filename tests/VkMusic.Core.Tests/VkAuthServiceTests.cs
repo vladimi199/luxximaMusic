@@ -47,6 +47,35 @@ public sealed class VkAuthServiceTests
     }
 
     [Fact]
+    public async Task ImportToken_ExtractsTokenFromRedirectUrl()
+    {
+        const string userJson = """
+        {"response":[{"id":42,"first_name":"Ivan","last_name":"Petrov"}]}
+        """;
+        var (service, handler) = Create((_, _, _) => MockHttpHandler.Json(userJson));
+
+        var session = await service.ImportTokenAsync(
+            "https://oauth.vk.com/blank.html#access_token=URLTOKEN&expires_in=0&user_id=42");
+
+        Assert.Equal("URLTOKEN", session.AccessToken);
+        Assert.Contains("access_token=URLTOKEN", handler.Requests[0].Uri.Query);
+        Assert.DoesNotContain("expires_in", handler.Requests[0].Uri.Query);
+    }
+
+    [Fact]
+    public async Task ImportToken_StripsBearerPrefixAndQuotes()
+    {
+        const string userJson = """
+        {"response":[{"id":42,"first_name":"Ivan","last_name":"Petrov"}]}
+        """;
+        var (service, _) = Create((_, _, _) => MockHttpHandler.Json(userJson));
+
+        var session = await service.ImportTokenAsync("  \"Bearer TOKEN\"  ");
+
+        Assert.Equal("TOKEN", session.AccessToken);
+    }
+
+    [Fact]
     public async Task ImportToken_InvalidThrows()
     {
         var (service, _) = Create((_, _, _) =>

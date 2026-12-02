@@ -26,7 +26,7 @@ dotnet run --project tests/VkMusic.Core.Tests/VkMusic.Core.Tests.csproj -c Relea
 
 ```
 === TEST EXECUTION SUMMARY ===
-   VkMusic.Core.Tests  Total: 49, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0,789s
+   VkMusic.Core.Tests  Total: 51, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0,633s
 ```
 
 Покрыто: `SettingsStore`, `HistoryStore`, `CacheStore` (LRU), `TokenVault` (DPAPI),
@@ -139,17 +139,22 @@ MainWindowTitle : VK Music Desktop
 - `WM_MOUSEACTIVATE` → `MA_ACTIVATE`, чтобы первый клик по неактивному окну
   активировал его и сразу доходил до WebView2.
 
-Проверка после фикса: сборка 0 ошибок / 0 предупреждений; Core 49/49;
+Проверка после фикса: сборка 0 ошибок / 0 предупреждений; Core 51/51;
 Server 6/6; Playwright 1 passed; демо-вход синтетическим кликом при активном
 окне проходит; publish 184.4 MB. Клик по неактивному окну нужно подтвердить
 в интерактивной сессии — автотест не может надёжно воспроизвести фокус.
+
+Токен из OAuth-редиректа (`https://oauth.vk.com/blank.html#access_token=...`)
+теперь нормализуется: `ImportTokenAsync` вырезает значение `access_token`,
+убирает `&expires_in`, кавычки и `Bearer `. Тесты:
+`ImportToken_ExtractsTokenFromRedirectUrl`, `ImportToken_StripsBearerPrefixAndQuotes`.
 
 ## 8. Итог по критериям приёмки
 
 | Критерий | Доказательство |
 | --- | --- |
 | Решение собирается | п. 1, 0 ошибок |
-| Ядро (VK API, Mix, storage) | п. 2, 49/49 |
+| Ядро (VK API, Mix, storage) | п. 2, 51/51 |
 | HTTP API и защита | п. 3, 6/6 |
 | React-интерфейс собирается | п. 4, 0 ошибок TS |
 | Вход, библиотека, плеер, VK Mix | п. 5 и 6 |
