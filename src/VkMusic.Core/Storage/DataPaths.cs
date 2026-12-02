@@ -26,8 +26,37 @@ public sealed class DataPaths
     {
         var env = Environment.GetEnvironmentVariable("VKMUSIC_DATA_DIR");
         if (!string.IsNullOrWhiteSpace(env)) return env;
-        return Path.Combine(
+
+        var local = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "VKMusicDesktop");
+        if (IsWritable(local)) return local;
+
+        // Песочницы и ограниченные профили: пробуем профиль пользователя, затем папку приложения.
+        var profile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            "VKMusicDesktop");
+        if (IsWritable(profile)) return profile;
+
+        var portable = Path.Combine(AppContext.BaseDirectory, "data");
+        if (IsWritable(portable)) return portable;
+
+        return Path.Combine(Path.GetTempPath(), "VKMusicDesktop");
+    }
+
+    private static bool IsWritable(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            var probe = Path.Combine(path, ".write-test");
+            File.WriteAllText(probe, string.Empty);
+            File.Delete(probe);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

@@ -1,0 +1,111 @@
+export interface Track {
+  key: string;
+  id: number;
+  ownerId: number;
+  title: string;
+  artist: string;
+  album?: string | null;
+  durationSec: number;
+  genre?: string | null;
+  year?: number | null;
+  url?: string | null;
+  photo?: string | null;
+  isDemo: boolean;
+  energy?: number | null;
+  bpm?: number | null;
+  available: boolean;
+  cached: boolean;
+}
+
+export interface Playlist {
+  key: string;
+  id: number;
+  ownerId: number;
+  title: string;
+  description?: string | null;
+  photo?: string | null;
+  count: number;
+  accessKey?: string | null;
+  tracks?: Track[] | null;
+}
+
+export interface AuthUser {
+  id: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  photo?: string | null;
+  screenName?: string | null;
+}
+
+export interface AuthInfo {
+  authenticated: boolean;
+  demo: boolean;
+  user?: AuthUser | null;
+  audioAvailable: boolean;
+  provider: 'demo' | 'oAuth' | 'password' | 'manualToken';
+  warning?: string | null;
+  expiresAt?: string | null;
+}
+
+export type BlurMode = 'off' | 'blur' | 'acrylic' | 'mica';
+
+export interface Settings {
+  theme: 'dark' | 'light';
+  accent: string;
+  accentSecondary: string;
+  windowOpacity: number;
+  panelOpacity: number;
+  blurMode: BlurMode;
+  blurStrength: number;
+  tintColor: string;
+  fontFamily: string;
+  fontSize: number;
+  density: 'compact' | 'normal' | 'comfortable';
+  reduceMotion: boolean;
+  novelty: number;
+  crossfadeSec: number;
+  cacheLimitMb: number;
+  startMinimized: boolean;
+  alwaysOnTop: boolean;
+  language: string;
+}
+
+export interface LibraryResponse {
+  tracks: Track[];
+  playlists: Playlist[];
+  recommendations: Track[];
+  totalTracks: number;
+  totalPlaylists: number;
+  counts: { tracks: number; playlists: number; cached: number };
+}
+
+export interface MixItem {
+  track: Track;
+  score: number;
+  reason: string;
+}
+
+export interface MixResponse {
+  queue: MixItem[];
+  seed: number;
+  novelty: number;
+  candidates: number;
+}
+
+export interface CachedItem {
+  key: string;
+  fileName: string;
+  sizeBytes: number;
+  lastAccessUtc: string;
+  createdUtc: string;
+}
+
+export interface CacheInfo {
+  items: CachedItem[];
+  count: number;
+  sizeBytes: number;
+  limitBytes: number;
+}
+
+export type { PanelId } from './layout';

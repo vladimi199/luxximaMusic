@@ -7,8 +7,12 @@ web/dist/
 web/test-results/
 web/playwright-report/
 **/wwwroot/assets/
+src/VkMusic.Server/wwwroot/
+src/VkMusic.Desktop/wwwroot/
 data/
+.data/
 .e2e-data/
+.playwright-artifacts/
 *.user
 *.suo
 .vs/

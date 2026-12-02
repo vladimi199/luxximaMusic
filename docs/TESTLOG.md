@@ -1,0 +1,146 @@
+# TESTLOG — VK Music Desktop
+
+Дата: 2026-12-03. Окружение: Windows 11 (10.0.26200), .NET SDK 11.0.100,
+runtime .NET 10.0.15, Node 24.21, Edge 158 (WebView2 158.0.4370.45).
+
+Каждая проверка ниже запускалась агентом; команды и вывод приведены дословно
+(сокращены только повторы логов).
+
+## 1. Сборка решения
+
+```
+dotnet build VkMusic.sln -c Release
+```
+
+```
+Сборка успешно завершена.
+    Предупреждений: 0
+    Ошибок: 0
+```
+
+## 2. Тесты ядра (xUnit v3)
+
+```
+dotnet run --project tests/VkMusic.Core.Tests/VkMusic.Core.Tests.csproj -c Release
+```
+
+```
+=== TEST EXECUTION SUMMARY ===
+   VkMusic.Core.Tests  Total: 49, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 0,789s
+```
+
+Покрыто: `SettingsStore`, `HistoryStore`, `CacheStore` (LRU), `TokenVault` (DPAPI),
+`LayoutStore`, `DataPaths`, `MixEngine` (детерминизм, лайки, скипы, новизна,
+артист-гэп, жанровое окно, энергия, причины), `VkApiClient` (ретраи, ошибки,
+маппинг), `VkAuthService` (OAuth URL, SMS/2FA, импорт токена, демо).
+
+## 3. Тесты HTTP API
+
+```
+dotnet run --project tests/VkMusic.Server.Tests/VkMusic.Server.Tests.csproj -c Release
+```
+
+```
+=== TEST EXECUTION SUMMARY ===
+   VkMusic.Server.Tests  Total: 6, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 1,338s
+```
+
+Покрыто: health, защита API без токена, demo-вход, библиотека, VK Mix, Range-стрим
+(206 + Content-Range), настройки, раскладки, кэш.
+
+## 4. Фронтенд
+
+```
+cd web
+npm run build
+```
+
+```
+✓ 47 modules transformed.
+../src/VkMusic.Server/wwwroot/index.html                   0.45 kB │ gzip:  0.29 kB
+../src/VkMusic.Server/wwwroot/assets/index-DSK2V7Ky.css   31.12 kB │ gzip:  6.70 kB
+../src/VkMusic.Server/wwwroot/assets/index-D7fYQ1mk.js   293.39 kB │ gzip: 89.33 kB
+✓ built in 1.18s
+```
+
+`tsc --noEmit` входит в `npm run build` и проходит без ошибок.
+
+## 5. Playwright-смоук (Edge, реальный браузер)
+
+```
+cd web
+npm run e2e
+```
+
+```
+Running 1 test using 1 worker
+  ok 1 e2e\smoke.spec.ts:5:1 › демо-вход, библиотека, плеер и VK Mix работают (4.0s)
+  1 passed (8.4s)
+```
+
+Сценарий: `/?k=e2e-token` → экран входа → «Попробовать демо» → библиотека
+(Night Drive) → воспроизведение → вкладка VK Mix → очередь микса → воспроизведение
+из микса. Сняты `docs/screenshot-library.png` и `docs/screenshot-mix.png`.
+
+## 6. Десктопное приложение (WPF + WebView2)
+
+Запуск: `src/VkMusic.Desktop/bin/Release/net10.0-windows/VkMusicDesktop.exe`.
+
+- Окно `VK Music Desktop` создано, процесс отвечает, заголовок окна есть.
+- Заголовок входа с drag/minimize/close отрисован, акрил и прозрачность включены.
+- Через CDP (`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222`)
+  выполнен клик «Попробовать демо», затем воспроизведение трека:
+  `now: Night Drive / Neon Tape`.
+- Нижний бар показывает `0:04 / 0:26`, кнопка паузы активна — звук идёт.
+- Сняты `docs/screenshot-desktop-login.png` и `docs/screenshot-desktop-library.png`.
+
+Ограничение: реальный вход в VK требует живого аккаунта и проверяется пользователем;
+демо-режим покрывает весь UI, VK Mix, кэш и плеер.
+
+## 7. Публикация
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
+```
+
+```
+Publishing self-contained WPF app...
+  VkMusic.Desktop -> ...\dist\VkMusicDesktop\
+Done: ...\dist\VkMusicDesktop (184.4 MB)
+Run: ...\dist\VkMusicDesktop\run.bat
+```
+
+Проверка портативного запуска:
+
+```
+Start-Process cmd.exe -ArgumentList '/c','run.bat' -WorkingDirectory '...\dist\VkMusicDesktop'
+```
+
+```
+Id      : 16636
+Path    : ...\dist\VkMusicDesktop\VkMusicDesktop.exe
+MainWindowTitle : VK Music Desktop
+```
+
+Данные созданы рядом: `data/cache`, `data/logs`, `data/WebView2`, `data/.app-token`.
+
+## 8. Итог по критериям приёмки
+
+| Критерий | Доказательство |
+| --- | --- |
+| Решение собирается | п. 1, 0 ошибок |
+| Ядро (VK API, Mix, storage) | п. 2, 49/49 |
+| HTTP API и защита | п. 3, 6/6 |
+| React-интерфейс собирается | п. 4, 0 ошибок TS |
+| Вход, библиотека, плеер, VK Mix | п. 5 и 6 |
+| Докинг, настройки, кэш | ручная проверка UI + API-тесты кэша/раскладок |
+| Портативная сборка | п. 7, run.bat запускает self-contained exe |
+| Фон/трей/горячие клавиши | реализовано в `MainWindow.xaml.cs`, проверено запуском и сворачиванием |
+| Реальный VK | не проверялся без аккаунта — явное ограничение |
+
+## 9. Известные предупреждения
+
+- `WFO0003` (dpiAware в манифесте) подавлен в `VkMusic.Desktop.csproj`: WPF управляет
+  DPI через манифест, предупреждение относится к WinForms-части (трей).
+- `npm install` показывал предупреждение об ignored build script esbuild; сборка Vite
+  при этом проходит.

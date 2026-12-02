@@ -1,0 +1,37 @@
+<Window x:Class="VkMusic.Desktop.OAuthWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Вход через VK"
+        Width="540" Height="760"
+        MinWidth="420" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="#0B0F1A"
+        Foreground="#EEF1F8">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Border Grid.Row="0" Background="#121828" BorderBrush="#1E2638" BorderThickness="0,0,0,1">
+      <Grid>
+        <TextBlock Text="Вход через VK" VerticalAlignment="Center" Margin="16,0" FontSize="13" FontWeight="SemiBold" />
+        <Button x:Name="CloseButton" Content="✕" HorizontalAlignment="Right" Width="42" Height="45"
+                Background="Transparent" BorderThickness="0" Foreground="#97A1B8" FontSize="14" Click="OnCloseClick" />
+      </Grid>
+    </Border>
+
+    <wv2:WebView2 Grid.Row="1" x:Name="Web" />
+
+    <Border Grid.Row="2" Background="#0B0F1A" BorderBrush="#1E2638" BorderThickness="0,1,0,0" Padding="16,10">
+      <StackPanel>
+        <TextBlock x:Name="Status" Text="Загружаем страницу входа ВКонтакте…" FontSize="11.5" Foreground="#97A1B8" TextWrapping="Wrap" />
+        <TextBlock Text="Токен сохраняется локально через DPAPI и не передаётся в интерфейс."
+                   FontSize="10.5" Foreground="#5F6B82" Margin="0,3,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

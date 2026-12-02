@@ -14,7 +14,7 @@ public static class ServerHost
 {
     public const string SessionCookie = "vkm_session";
 
-    public static WebApplication Build(string[] args, string? dataDir = null, string? appToken = null, string? webRoot = null)
+    public static WebApplication Build(string[] args, string? dataDir = null, string? appToken = null, string? webRoot = null, string? url = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -46,6 +46,9 @@ public static class ServerHost
             .WriteTo.Console()
             .Filter.ByExcluding(e =>
                 e.Properties.ContainsKey("AccessToken") || e.Properties.ContainsKey("Password")));
+
+        if (!string.IsNullOrWhiteSpace(url))
+            builder.WebHost.UseUrls(url);
 
         var app = builder.Build();
 
@@ -119,7 +122,7 @@ public static class ServerHost
         {
             if (File.Exists(path))
             {
-                var existing = File.ReadAllText(path).Trim();
+                var existing = File.ReadAllText(path).Trim().Trim('\uFEFF');
                 if (existing.Length >= 16) return existing;
             }
         }
@@ -129,7 +132,7 @@ public static class ServerHost
 
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, token, Encoding.UTF8);
+        File.WriteAllText(path, token, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         return token;
     }
 }

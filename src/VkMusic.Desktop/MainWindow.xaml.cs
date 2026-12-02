@@ -1,11 +1,348 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Microsoft.Web.WebView2.Core;
+using VkMusic.Core.Storage;
+using Forms = System.Windows.Forms;
+using MessageBox = System.Windows.MessageBox;
+using Application = System.Windows.Application;
 
 namespace VkMusic.Desktop;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private const int HotkeyToggle = 1;
+    private const int HotkeyNext = 2;
+    private const int HotkeyPrev = 3;
+
+    private readonly string _baseUrl;
+    private readonly string _appToken;
+    private bool _allowClose;
+    private bool _webReady;
+    private bool _trayHintShown;
+    private HwndSource? _source;
+    private IntPtr _handle;
+    private Forms.NotifyIcon? _tray;
+    private System.Drawing.Icon? _trayIcon;
+    private OAuthWindow? _oauth;
+
+    public MainWindow(string baseUrl, string appToken)
     {
+        _baseUrl = baseUrl.TrimEnd('/');
+        _appToken = appToken;
+
         InitializeComponent();
+
+        SourceInitialized += OnSourceInitialized;
+        Loaded += OnLoaded;
+        Closing += OnClosing;
+        Closed += OnClosed;
+        StateChanged += (_, _) => { };
+    }
+
+    public void HideToTray(bool silent = false)
+    {
+        Hide();
+        if (!silent && !_trayHintShown && _tray is not null)
+        {
+            _trayHintShown = true;
+            _tray.ShowBalloonTip(2500, "VK Music Desktop",
+                "Приложение продолжает играть в фоне. Двойной клик по значку вернёт окно.", Forms.ToolTipIcon.Info);
+        }
+    }
+
+    public void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Web.Focus();
+    }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        _handle = new WindowInteropHelper(this).Handle;
+        Native.EnableAcrylic(_handle, 0xA6);
+        Native.UseImmersiveDarkMode(_handle);
+        Native.RoundCorners(_handle);
+
+        _source = HwndSource.FromHwnd(_handle);
+        _source?.AddHook(WndProc);
+
+        Native.RegisterHotKey(_handle, HotkeyToggle, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x20);
+        Native.RegisterHotKey(_handle, HotkeyNext, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x27);
+        Native.RegisterHotKey(_handle, HotkeyPrev, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x25);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == Native.WmHotkey)
+        {
+            switch (wParam.ToInt32())
+            {
+                case HotkeyToggle: SendCommand("toggle"); break;
+                case HotkeyNext: SendCommand("next"); break;
+                case HotkeyPrev: SendCommand("prev"); break;
+            }
+
+            handled = true;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private void SendCommand(string command)
+    {
+        if (!_webReady) return;
+        _ = Web.CoreWebView2?.ExecuteScriptAsync(
+            $"window.dispatchEvent(new CustomEvent('vkm-command', {{ detail: '{command}' }}));");
+    }
+
+    private async void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        CreateTray();
+        await InitializeWebViewAsync();
+    }
+
+    private void CreateTray()
+    {
+        try
+        {
+            using var bitmap = new Bitmap(32, 32);
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using var gradient = new System.Drawing.Drawing2D.LinearGradientBrush(
+                    new Rectangle(0, 0, 32, 32),
+                    Color.FromArgb(139, 92, 246),
+                    Color.FromArgb(34, 211, 238),
+                    45f);
+                graphics.FillEllipse(gradient, 2, 2, 28, 28);
+                using var hole = new SolidBrush(Color.FromArgb(12, 16, 28));
+                graphics.FillEllipse(hole, 11, 11, 10, 10);
+                using var ring = new Pen(Color.FromArgb(200, 255, 255, 255), 1.2f);
+                graphics.DrawEllipse(ring, 8, 8, 16, 16);
+            }
+
+            var handle = bitmap.GetHicon();
+            using (var temporary = System.Drawing.Icon.FromHandle(handle))
+            {
+                _trayIcon = (System.Drawing.Icon)temporary.Clone();
+            }
+
+            Native.DestroyIcon(handle);
+
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("Открыть", null, (_, _) => RestoreFromTray());
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add("Играть / пауза", null, (_, _) => SendCommand("toggle"));
+            menu.Items.Add("Следующий трек", null, (_, _) => SendCommand("next"));
+            menu.Items.Add("Предыдущий трек", null, (_, _) => SendCommand("prev"));
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add("Выход", null, (_, _) => ExitApplication());
+
+            _tray = new Forms.NotifyIcon
+            {
+                Text = "VK Music Desktop",
+                Icon = _trayIcon,
+                Visible = true,
+                ContextMenuStrip = menu
+            };
+            _tray.DoubleClick += (_, _) => RestoreFromTray();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("Tray init failed: " + ex);
+        }
+    }
+
+    private async Task InitializeWebViewAsync()
+    {
+        try
+        {
+            var dataDir = Path.Combine(DataPaths.ResolveRoot(), "WebView2");
+            Directory.CreateDirectory(dataDir);
+            var environment = await CoreWebView2Environment.CreateAsync(null, dataDir);
+            await Web.EnsureCoreWebView2Async(environment);
+
+            Web.DefaultBackgroundColor = Color.Transparent;
+
+            var core = Web.CoreWebView2;
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsZoomControlEnabled = false;
+            core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            core.Settings.IsPasswordAutosaveEnabled = false;
+            core.Settings.IsGeneralAutofillEnabled = false;
+
+            core.NavigationStarting += OnNavigationStarting;
+            core.NewWindowRequested += OnNewWindowRequested;
+            core.WebMessageReceived += OnWebMessageReceived;
+            core.ProcessFailed += (_, args) =>
+                Debug.WriteLine($"WebView2 process failed: {args.ProcessFailedKind}");
+
+            _webReady = true;
+            core.Navigate($"{_baseUrl}/?k={Uri.EscapeDataString(_appToken)}");
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            MessageBox.Show(this,
+                "Не установлен компонент Microsoft Edge WebView2 Runtime.\n\n" +
+                "Установите его с https://developer.microsoft.com/microsoft-edge/webview2/ и запустите приложение снова.",
+                "VK Music Desktop", MessageBoxButton.OK, MessageBoxImage.Error);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                "Не удалось запустить встроенный интерфейс:\n" + ex.Message,
+                "VK Music Desktop", MessageBoxButton.OK, MessageBoxImage.Error);
+            Application.Current.Shutdown();
+        }
+    }
+
+    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(e.Uri)) return;
+        if (e.Uri.StartsWith(_baseUrl, StringComparison.OrdinalIgnoreCase)) return;
+
+        e.Cancel = true;
+        OpenExternal(e.Uri);
+    }
+
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        e.Handled = true;
+        if (e.Uri.Contains("oauth.vk.com", StringComparison.OrdinalIgnoreCase))
+            OpenOAuthWindow();
+        else
+            OpenExternal(e.Uri);
+    }
+
+    private static void OpenExternal(string uri)
+    {
+        try
+        {
+            if (Uri.TryCreate(uri, UriKind.Absolute, out var parsed) &&
+                (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps))
+            {
+                Process.Start(new ProcessStartInfo(parsed.ToString()) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("OpenExternal failed: " + ex);
+        }
+    }
+
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("type", out var typeElement)) return;
+            var type = typeElement.GetString();
+
+            if (type == "auth")
+            {
+                if (root.TryGetProperty("action", out var authAction) && authAction.GetString() == "oauth")
+                    OpenOAuthWindow();
+                return;
+            }
+
+            if (type != "window" || !root.TryGetProperty("action", out var actionElement)) return;
+
+            switch (actionElement.GetString())
+            {
+                case "minimize":
+                    WindowState = WindowState.Minimized;
+                    break;
+                case "maximize":
+                    WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+                    break;
+                case "close":
+                    HideToTray();
+                    break;
+                case "drag":
+                    Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        try { DragMove(); }
+                        catch (InvalidOperationException) { }
+                    }), DispatcherPriority.Input);
+                    break;
+                case "alwaysOnTop":
+                    if (root.TryGetProperty("value", out var value))
+                        Topmost = value.ValueKind == JsonValueKind.True;
+                    break;
+            }
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private void OpenOAuthWindow()
+    {
+        if (_oauth is { IsLoaded: true })
+        {
+            _oauth.Activate();
+            return;
+        }
+
+        _oauth = new OAuthWindow(_baseUrl, _appToken)
+        {
+            Owner = this
+        };
+        _oauth.Authenticated += OnOAuthAuthenticated;
+        _oauth.Closed += (_, _) => _oauth = null;
+        _oauth.Show();
+    }
+
+    private void OnOAuthAuthenticated(string? warning)
+    {
+        Web.CoreWebView2?.PostWebMessageAsJson("{\"type\":\"auth-changed\"}");
+        if (!string.IsNullOrWhiteSpace(warning))
+        {
+            MessageBox.Show(this, warning, "Вход через VK", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnClosing(object? sender, CancelEventArgs e)
+    {
+        if (_allowClose) return;
+        e.Cancel = true;
+        HideToTray();
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        if (_handle != IntPtr.Zero)
+        {
+            Native.UnregisterHotKey(_handle, HotkeyToggle);
+            Native.UnregisterHotKey(_handle, HotkeyNext);
+            Native.UnregisterHotKey(_handle, HotkeyPrev);
+            Native.DisableAcrylic(_handle);
+        }
+
+        _source?.RemoveHook(WndProc);
+        _tray?.Dispose();
+        _trayIcon?.Dispose();
+        Web.Dispose();
+    }
+
+    private void ExitApplication()
+    {
+        _allowClose = true;
+        Close();
+        Application.Current.Shutdown();
     }
 }

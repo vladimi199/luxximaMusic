@@ -1,0 +1,415 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
+import { api, ApiError, streamUrl } from './api';
+import type { AuthInfo, LibraryResponse, Settings, Track } from './types';
+
+interface Toast {
+  id: number;
+  message: string;
+  kind: 'info' | 'error' | 'success';
+}
+
+interface AppContextValue {
+  auth: AuthInfo | null;
+  loading: boolean;
+  settings: Settings;
+  fonts: string[];
+  library: LibraryResponse | null;
+  toasts: Toast[];
+  refreshAuth: () => Promise<void>;
+  refreshLibrary: () => Promise<void>;
+  setAuth: (auth: AuthInfo) => void;
+  logout: () => Promise<void>;
+  updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  toast: (message: string, kind?: Toast['kind']) => void;
+  dismissToast: (id: number) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  accent: '#8b5cf6',
+  accentSecondary: '#22d3ee',
+  windowOpacity: 0.75,
+  panelOpacity: 0.55,
+  blurMode: 'acrylic',
+  blurStrength: 18,
+  tintColor: '#0b0f1a',
+  fontFamily: 'Segoe UI Variable Display',
+  fontSize: 15,
+  density: 'normal',
+  reduceMotion: false,
+  novelty: 0.5,
+  crossfadeSec: 0,
+  cacheLimitMb: 2048,
+  startMinimized: false,
+  alwaysOnTop: false,
+  language: 'ru'
+};
+
+export function applySettings(settings: Settings): void {
+  const root = document.documentElement;
+  root.style.setProperty('--accent', settings.accent);
+  root.style.setProperty('--accent-2', settings.accentSecondary);
+  root.style.setProperty('--window-opacity', String(settings.windowOpacity));
+  root.style.setProperty('--panel-opacity', String(settings.panelOpacity));
+  root.style.setProperty('--blur', `${settings.blurStrength}px`);
+  root.style.setProperty('--tint', settings.tintColor);
+  root.style.setProperty('--font-size', `${settings.fontSize}px`);
+  root.style.setProperty('--font-ui', `"${settings.fontFamily}", "Segoe UI", sans-serif`);
+  root.dataset.theme = settings.theme;
+  root.dataset.density = settings.density;
+  root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
+  root.dataset.blur = settings.blurMode;
+  root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
+}
+
+export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
+  const [auth, setAuth] = useState<AuthInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [fonts, setFonts] = useState<string[]>(['Segoe UI Variable Display', 'Segoe UI']);
+  const [library, setLibrary] = useState<LibraryResponse | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastSeq = useRef(0);
+
+  const toast = useCallback((message: string, kind: Toast['kind'] = 'info') => {
+    const id = ++toastSeq.current;
+    setToasts((prev) => [...prev, { id, message, kind }].slice(-4));
+    window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4600);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const refreshAuth = useCallback(async () => {
+    try {
+      const info = await api.status();
+      setAuth(info);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        // Cookie ещё не установлен: нативный хост откроет страницу с ?k=...
+      }
+      setAuth({ authenticated: false, demo: false, audioAvailable: false, provider: 'demo' });
+    }
+  }, []);
+
+  const refreshLibrary = useCallback(async () => {
+    try {
+      const data = await api.library();
+      setLibrary(data);
+    } catch {
+      setLibrary(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void (async () => {
+      const [settingsResult, fontsResult] = await Promise.allSettled([api.settings(), api.fonts()]);
+      if (settingsResult.status === 'fulfilled') {
+        setSettings(settingsResult.value);
+        applySettings(settingsResult.value);
+      } else {
+        applySettings(DEFAULT_SETTINGS);
+      }
+      if (fontsResult.status === 'fulfilled') setFonts(fontsResult.value.fonts);
+      await refreshAuth();
+      setLoading(false);
+    })();
+  }, [refreshAuth]);
+
+  useEffect(() => {
+    if (auth?.authenticated) void refreshLibrary();
+    else setLibrary(null);
+  }, [auth?.authenticated, refreshLibrary]);
+
+  const logout = useCallback(async () => {
+    await api.logout();
+    setAuth({ authenticated: false, demo: false, audioAvailable: false, provider: 'demo' });
+    setLibrary(null);
+  }, []);
+
+  const updateSettings = useCallback(
+    async (patch: Partial<Settings>) => {
+      setSettings((prev) => {
+        const next = { ...prev, ...patch };
+        applySettings(next);
+        return next;
+      });
+      try {
+        const saved = await api.saveSettings(patch);
+        setSettings(saved);
+        applySettings(saved);
+      } catch (error) {
+        toast(error instanceof Error ? error.message : 'Не удалось сохранить настройки', 'error');
+      }
+    },
+    [toast]
+  );
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      auth,
+      loading,
+      settings,
+      fonts,
+      library,
+      toasts,
+      refreshAuth,
+      refreshLibrary,
+      setAuth,
+      logout,
+      updateSettings,
+      toast,
+      dismissToast
+    }),
+    [auth, loading, settings, fonts, library, toasts, refreshAuth, refreshLibrary, logout, updateSettings, toast, dismissToast]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
+
+interface PlayerContextValue {
+  queue: Track[];
+  index: number;
+  current: Track | null;
+  playing: boolean;
+  position: number;
+  duration: number;
+  volume: number;
+  contextLabel: string;
+  playQueue: (tracks: Track[], start?: number, label?: string) => void;
+  playTrack: (track: Track) => void;
+  toggle: () => void;
+  next: () => void;
+  prev: () => void;
+  seek: (seconds: number) => void;
+  setVolume: (value: number) => void;
+  enqueue: (tracks: Track[]) => void;
+}
+
+const PlayerContext = createContext<PlayerContextValue | null>(null);
+
+export function PlayerProvider({ children }: { children: ReactNode }): React.JSX.Element {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [queue, setQueue] = useState<Track[]>([]);
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolumeState] = useState(() => Number(localStorage.getItem('vkm.volume') ?? 0.8));
+  const [contextLabel, setContextLabel] = useState('VK Mix');
+  const current = queue[index] ?? null;
+  const reportedPlay = useRef<string>('');
+  const indexRef = useRef(0);
+  const queueRef = useRef<Track[]>([]);
+  queueRef.current = queue;
+  indexRef.current = index;
+
+  const audio = useCallback((): HTMLAudioElement => {
+    if (!audioRef.current) {
+      const element = new Audio();
+      element.preload = 'metadata';
+      element.crossOrigin = 'anonymous';
+      element.volume = Number(localStorage.getItem('vkm.volume') ?? 0.8);
+      audioRef.current = element;
+    }
+    return audioRef.current;
+  }, []);
+
+  useEffect(() => {
+    const element = audio();
+    const onTime = () => setPosition(element.currentTime);
+    const onMeta = () => setDuration(Number.isFinite(element.duration) ? element.duration : 0);
+    const onEnd = () => {
+      const track = queueRef.current[indexRef.current];
+      if (track) void api.playEvent(track.key, 'complete', element.duration);
+      const nextIndex = indexRef.current + 1;
+      if (nextIndex < queueRef.current.length) {
+        setIndex(nextIndex);
+        setPlaying(true);
+      } else {
+        setPlaying(false);
+      }
+    };
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    element.addEventListener('timeupdate', onTime);
+    element.addEventListener('loadedmetadata', onMeta);
+    element.addEventListener('ended', onEnd);
+    element.addEventListener('play', onPlay);
+    element.addEventListener('pause', onPause);
+    return () => {
+      element.removeEventListener('timeupdate', onTime);
+      element.removeEventListener('loadedmetadata', onMeta);
+      element.removeEventListener('ended', onEnd);
+      element.removeEventListener('play', onPlay);
+      element.removeEventListener('pause', onPause);
+    };
+  }, [audio]);
+
+  useEffect(() => {
+    const element = audio();
+    if (!current) {
+      element.pause();
+      element.removeAttribute('src');
+      return;
+    }
+    element.src = streamUrl(current.key);
+    setDuration(current.durationSec);
+    if (playing) {
+      void element.play().catch(() => setPlaying(false));
+    }
+  }, [current, audio, playing]);
+
+  useEffect(() => {
+    if (!current) return;
+    if (reportedPlay.current !== current.key && playing) {
+      reportedPlay.current = current.key;
+      void api.playEvent(current.key, 'play', 0);
+    }
+  }, [current, playing]);
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !current) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: current.title,
+      artist: current.artist,
+      album: current.album ?? 'VK Music',
+      artwork: current.photo ? [{ src: current.photo }] : []
+    });
+  }, [current]);
+
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    navigator.mediaSession.setActionHandler('play', () => setPlaying(true));
+    navigator.mediaSession.setActionHandler('pause', () => setPlaying(false));
+    navigator.mediaSession.setActionHandler('nexttrack', () => nextRef.current());
+    navigator.mediaSession.setActionHandler('previoustrack', () => prevRef.current());
+    return () => {
+      navigator.mediaSession.setActionHandler('play', null);
+      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession.setActionHandler('nexttrack', null);
+      navigator.mediaSession.setActionHandler('previoustrack', null);
+    };
+  }, []);
+
+  const playQueue = useCallback((tracks: Track[], start = 0, label = 'Очередь') => {
+    if (tracks.length === 0) return;
+    reportedPlay.current = '';
+    setQueue(tracks);
+    setIndex(Math.min(Math.max(start, 0), tracks.length - 1));
+    setContextLabel(label);
+    setPlaying(true);
+  }, []);
+
+  const playTrack = useCallback((track: Track) => {
+    playQueue([track], 0, 'Сейчас играет');
+  }, [playQueue]);
+
+  const toggle = useCallback(() => {
+    const element = audio();
+    if (!current) return;
+    if (element.paused) {
+      void element.play().catch(() => setPlaying(false));
+    } else {
+      element.pause();
+    }
+  }, [audio, current]);
+
+  const reportSkip = useCallback(() => {
+    const element = audio();
+    const track = queueRef.current[indexRef.current];
+    if (track && element.currentTime > 2 && element.currentTime < (element.duration || track.durationSec) * 0.8) {
+      void api.playEvent(track.key, 'skip', element.currentTime);
+    }
+  }, [audio]);
+
+  const next = useCallback(() => {
+    reportSkip();
+    setIndex((i) => Math.min(i + 1, Math.max(queueRef.current.length - 1, 0)));
+    setPlaying(true);
+  }, [reportSkip]);
+
+  const prev = useCallback(() => {
+    const element = audio();
+    if (element.currentTime > 5) {
+      element.currentTime = 0;
+      return;
+    }
+    reportSkip();
+    setIndex((i) => Math.max(i - 1, 0));
+    setPlaying(true);
+  }, [reportSkip]);
+
+  useEffect(() => {
+    nextRef.current = next;
+    prevRef.current = prev;
+  }, [next, prev]);
+
+  const seek = useCallback((seconds: number) => {
+    const element = audio();
+    element.currentTime = seconds;
+    setPosition(seconds);
+  }, [audio]);
+
+  const setVolume = useCallback((value: number) => {
+    const clamped = Math.min(1, Math.max(0, value));
+    audio().volume = clamped;
+    localStorage.setItem('vkm.volume', String(clamped));
+    setVolumeState(clamped);
+  }, [audio]);
+
+  const enqueue = useCallback((tracks: Track[]) => {
+    setQueue((prev) => [...prev, ...tracks]);
+  }, []);
+
+  const value = useMemo<PlayerContextValue>(
+    () => ({
+      queue,
+      index,
+      current,
+      playing,
+      position,
+      duration,
+      volume,
+      contextLabel,
+      playQueue,
+      playTrack,
+      toggle,
+      next,
+      prev,
+      seek,
+      setVolume,
+      enqueue
+    }),
+    [queue, index, current, playing, position, duration, volume, contextLabel, playQueue, playTrack, toggle, next, prev, seek, setVolume, enqueue]
+  );
+
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+}
+
+const nextRef = { current: () => {} };
+const prevRef = { current: () => {} };
+
+export function usePlayer(): PlayerContextValue {
+  const ctx = useContext(PlayerContext);
+  if (!ctx) throw new Error('usePlayer must be used inside PlayerProvider');
+  return ctx;
+}
