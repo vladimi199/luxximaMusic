@@ -25,3 +25,7 @@ publish/
 
 .layout-data/
 \.scroll-test/
+.hallmark/
+.preview/
+.wheel-data/
+.publish-data/

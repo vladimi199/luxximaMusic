@@ -419,9 +419,10 @@ public static class ApiEndpoints
         {
             var fonts = new[]
             {
-                "Segoe UI Variable Display", "Segoe UI", "Segoe UI Semibold", "Arial", "Georgia",
+                "Candara", "Segoe UI Variable Display", "Segoe UI", "Segoe UI Semibold", "Arial", "Georgia",
                 "Tahoma", "Verdana", "Times New Roman", "Consolas", "Cascadia Code", "Cascadia Mono",
-                "Calibri", "Cambria", "Trebuchet MS", "Comic Sans MS", "Impact", "Bahnschrift"
+                "Calibri", "Cambria", "Trebuchet MS", "Comic Sans MS", "Impact", "Bahnschrift",
+                "Bahnschrift Light", "Bahnschrift SemiBold"
             };
             return Results.Ok(new { fonts });
         });

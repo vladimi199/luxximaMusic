@@ -47,7 +47,7 @@ public sealed class StorageTests : IDisposable
         var file = System.IO.Path.Combine(_dir.Path, "settings.json");
         var store = new SettingsStore(file);
         var defaults = store.Load();
-        Assert.Equal("#8b5cf6", defaults.Accent);
+        Assert.Equal("#1b1bff", defaults.Accent);
 
         var changed = store.Load();
         changed.Accent = "#ff0000";
@@ -72,8 +72,8 @@ public sealed class StorageTests : IDisposable
         store.Save(s);
 
         var reset = store.Reset();
-        Assert.Equal("#8b5cf6", reset.Accent);
-        Assert.Equal("#8b5cf6", store.Load().Accent);
+        Assert.Equal("#1b1bff", reset.Accent);
+        Assert.Equal("#1b1bff", store.Load().Accent);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class StorageTests : IDisposable
         var store = new SettingsStore(file);
         var loaded = store.Load();
 
-        Assert.Equal("#8b5cf6", loaded.Accent);
+        Assert.Equal("#1b1bff", loaded.Accent);
         Assert.NotEmpty(Directory.GetFiles(_dir.Path, "settings.json.corrupt-*"));
     }
 

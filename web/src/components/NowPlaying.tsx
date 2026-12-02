@@ -31,7 +31,7 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
         {current ? (
           <>
             <button type="button" className="cover-button" onClick={onOpenPlayer} title="Открыть плеер">
-              <Cover track={current} size={46} />
+              <Cover track={current} size={46} className="print" />
               <span className="cover-hover"><Icon.chevronDown size={16} style={{ transform: 'rotate(180deg)' }} /></span>
             </button>
             <div className="now-bar-meta">

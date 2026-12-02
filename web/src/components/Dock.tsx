@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent, type DragEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type DragEvent } from 'react';
 import { Icon } from '../icons';
 import { cn } from '../format';
 import {
@@ -35,6 +35,26 @@ interface DockProps extends PanelProps {
 }
 
 export function Dock({ layout, setLayout }: DockProps): React.JSX.Element {
+  useEffect(() => {
+    const clamp = (): void => {
+      setLayout((current) => {
+        let changed = false;
+        const floats = current.floats.map((float) => {
+          const w = Math.min(float.w, Math.max(300, window.innerWidth - 16));
+          const h = Math.min(float.h, Math.max(240, window.innerHeight - 140));
+          const x = Math.max(0, Math.min(float.x, window.innerWidth - w - 8));
+          const y = Math.max(32, Math.min(float.y, window.innerHeight - h - 100));
+          if (x !== float.x || y !== float.y || w !== float.w || h !== float.h) changed = true;
+          return { ...float, x, y, w, h };
+        });
+        return changed ? { ...current, floats } : current;
+      });
+    };
+    clamp();
+    window.addEventListener('resize', clamp);
+    return () => window.removeEventListener('resize', clamp);
+  }, [setLayout]);
+
   return (
     <div className="dock-root">
       <DockTree node={layout.root} layout={layout} setLayout={setLayout} />

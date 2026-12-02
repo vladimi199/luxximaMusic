@@ -135,7 +135,7 @@ export function MixPanel(): React.JSX.Element {
       <div className="mix-hint">
         {loading
           ? 'Подбираем треки под ваш вкус…'
-          : `Из ${candidates} кандидатов · seed ${seed}`}
+          : `Из ${candidates} кандидатов, seed ${seed}`}
       </div>
 
       <div className="panel-scroll">

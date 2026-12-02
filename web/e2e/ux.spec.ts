@@ -7,9 +7,10 @@ function seconds(text: string): number {
   return (m || 0) * 60 + (s || 0);
 }
 
-test.use({ viewport: { width: 1277, height: 740 } });
+test.use({ viewport: { width: 1277, height: 640 } });
 
 test('колесо прокручивает список, пауза не сбрасывает трек, меню поверх панелей', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.clear(); } catch { /* noop */ } });
   await page.goto(`/?k=${TOKEN}`);
   // Тесты идут в одном сервере: сбрасываем демо-сессию, оставшуюся от соседнего теста.
   await page.request.post('/api/auth/logout');
@@ -18,7 +19,7 @@ test('колесо прокручивает список, пауза не сбр
   await expect(page.locator('.track-row').first()).toBeVisible({ timeout: 20_000 });
 
   // Колесо мыши над списком треков.
-  const scroll = page.locator('.panel-scroll').filter({ has: page.locator('.track-row') }).first();
+  const scroll = page.locator('.dock-root .panel-scroll').filter({ has: page.locator('.track-row') }).first();
   const box = await scroll.boundingBox();
   const before = await scroll.evaluate((element) => element.scrollTop);
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);

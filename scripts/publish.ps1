@@ -30,7 +30,14 @@ finally {
 }
 
 Write-Host "Publishing self-contained WPF app..." -ForegroundColor DarkGray
-if (Test-Path $outputPath) { Remove-Item $outputPath -Recurse -Force }
+$dataBackup = Join-Path $root ".publish-data"
+if (Test-Path $outputPath) {
+    if (Test-Path (Join-Path $outputPath "data")) {
+        if (Test-Path $dataBackup) { Remove-Item $dataBackup -Recurse -Force }
+        Move-Item (Join-Path $outputPath "data") $dataBackup
+    }
+    Remove-Item $outputPath -Recurse -Force
+}
 & $dotnet publish (Join-Path $root "src/VkMusic.Desktop/VkMusic.Desktop.csproj") `
     -c $Configuration `
     -r $Runtime `
@@ -40,6 +47,11 @@ if (Test-Path $outputPath) { Remove-Item $outputPath -Recurse -Force }
     -p:DebugSymbols=false `
     -o $outputPath
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+
+if (Test-Path $dataBackup) {
+    New-Item $outputPath -ItemType Directory -Force | Out-Null
+    Move-Item $dataBackup (Join-Path $outputPath "data")
+}
 
 Copy-Item (Join-Path $root "run.bat") (Join-Path $outputPath "run.bat") -Force
 Copy-Item (Join-Path $root "README.md") (Join-Path $outputPath "README.md") -Force

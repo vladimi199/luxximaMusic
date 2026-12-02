@@ -93,6 +93,7 @@ export function SearchPanel(): React.JSX.Element {
           playing={player.playing}
           onPlay={(_, index) => player.playQueue(results, index, `Поиск: ${query}`)}
           onAdd={(track) => player.enqueue([track])}
+          emptyText=""
         />
       </div>
     </div>

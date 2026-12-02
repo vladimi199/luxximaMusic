@@ -107,7 +107,7 @@ export function CachePanel(): React.JSX.Element {
                 <div className="track-main">
                   <div className="ellipsis">{track?.title ?? item.key}</div>
                   <div className="muted small ellipsis">
-                    {track?.artist ?? 'Нет в библиотеке'} · {formatBytes(item.sizeBytes)}
+                    {track?.artist ?? 'Нет в библиотеке'}, {formatBytes(item.sizeBytes)}
                   </div>
                 </div>
                 <button type="button" className="icon-btn small danger" onClick={() => void remove(item.key)} title="Удалить из кэша">

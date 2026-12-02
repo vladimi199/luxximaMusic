@@ -10,15 +10,15 @@ public enum BlurMode
 
 public sealed class AppSettings
 {
-    public string Theme { get; set; } = "dark";
-    public string Accent { get; set; } = "#8b5cf6";
-    public string AccentSecondary { get; set; } = "#22d3ee";
-    public double WindowOpacity { get; set; } = 0.75;
-    public double PanelOpacity { get; set; } = 0.55;
-    public BlurMode BlurMode { get; set; } = BlurMode.Acrylic;
-    public double BlurStrength { get; set; } = 18;
-    public string TintColor { get; set; } = "#0b0f1a";
-    public string FontFamily { get; set; } = "Segoe UI Variable Display";
+    public string Theme { get; set; } = "light";
+    public string Accent { get; set; } = "#1b1bff";
+    public string AccentSecondary { get; set; } = "#ff4d00";
+    public double WindowOpacity { get; set; } = 1;
+    public double PanelOpacity { get; set; } = 1;
+    public BlurMode BlurMode { get; set; } = BlurMode.Off;
+    public double BlurStrength { get; set; } = 0;
+    public string TintColor { get; set; } = "#f4f1e9";
+    public string FontFamily { get; set; } = "Candara";
     public double FontSize { get; set; } = 15;
     public string Density { get; set; } = "normal";
     public bool ReduceMotion { get; set; }
@@ -31,10 +31,24 @@ public sealed class AppSettings
 
     public AppSettings Normalize()
     {
-        Theme = Theme is "light" or "dark" ? Theme : "dark";
-        Accent = NormalizeColor(Accent, "#8b5cf6");
-        AccentSecondary = NormalizeColor(AccentSecondary, "#22d3ee");
-        TintColor = NormalizeColor(TintColor, "#0b0f1a");
+        // One-time migration from the old glass defaults: the rebuilt interface
+        // is a light, opaque print system, so a untouched profile moves with it.
+        if (Accent == "#8b5cf6")
+        {
+            Accent = "#1b1bff";
+            AccentSecondary = "#ff4d00";
+            WindowOpacity = 1;
+            PanelOpacity = 1;
+            BlurMode = BlurMode.Off;
+            BlurStrength = 0;
+            TintColor = "#f4f1e9";
+            if (FontFamily == "Segoe UI Variable Display") FontFamily = "Candara";
+        }
+
+        Theme = Theme is "light" or "dark" ? Theme : "light";
+        Accent = NormalizeColor(Accent, "#1b1bff");
+        AccentSecondary = NormalizeColor(AccentSecondary, "#ff4d00");
+        TintColor = NormalizeColor(TintColor, "#f4f1e9");
         WindowOpacity = Math.Clamp(WindowOpacity, 0.35, 1);
         PanelOpacity = Math.Clamp(PanelOpacity, 0.15, 1);
         BlurStrength = Math.Clamp(BlurStrength, 0, 40);
@@ -43,7 +57,7 @@ public sealed class AppSettings
         CrossfadeSec = Math.Clamp(CrossfadeSec, 0, 12);
         CacheLimitMb = Math.Clamp(CacheLimitMb, 128, 51200);
         Density = Density is "compact" or "normal" or "comfortable" ? Density : "normal";
-        if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Segoe UI Variable Display";
+        if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Candara";
         if (string.IsNullOrWhiteSpace(Language)) Language = "ru";
         return this;
     }

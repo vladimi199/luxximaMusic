@@ -43,7 +43,7 @@ export function PlayerPanel(): React.JSX.Element {
       ) : (
         <>
           <div className="now-playing">
-            <Cover track={current} size={168} className="now-cover" />
+            <Cover track={current} size={168} className="now-cover print" />
             <div className="now-meta">
               <div className="now-title">{current.title}</div>
               <div className="now-artist">{current.artist}</div>
@@ -97,7 +97,7 @@ export function PlayerPanel(): React.JSX.Element {
           </div>
 
           <div className="queue-header">
-            <span>Очередь · {player.contextLabel}</span>
+            <span>Очередь <span className="muted">{player.contextLabel}</span></span>
             <span className="muted small">{player.queue.length} треков</span>
           </div>
           <div className="queue-list">
@@ -108,7 +108,7 @@ export function PlayerPanel(): React.JSX.Element {
                 className={cn('queue-row', index === player.index && 'is-active')}
                 onClick={() => player.playQueue(player.queue, index, player.contextLabel)}
               >
-                <span className="queue-index">{index === player.index && player.playing ? '▶' : index + 1}</span>
+                <span className="queue-index">{index + 1}</span>
                 <Cover track={track} size={30} />
                 <span className="queue-text">
                   <span className="ellipsis">{track.title}</span>

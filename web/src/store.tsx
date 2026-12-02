@@ -36,15 +36,15 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'dark',
-  accent: '#8b5cf6',
-  accentSecondary: '#22d3ee',
-  windowOpacity: 0.75,
-  panelOpacity: 0.55,
-  blurMode: 'acrylic',
-  blurStrength: 18,
-  tintColor: '#0b0f1a',
-  fontFamily: 'Segoe UI Variable Display',
+  theme: 'light',
+  accent: '#1b1bff',
+  accentSecondary: '#ff4d00',
+  windowOpacity: 1,
+  panelOpacity: 1,
+  blurMode: 'off',
+  blurStrength: 0,
+  tintColor: '#f4f1e9',
+  fontFamily: 'Candara',
   fontSize: 15,
   density: 'normal',
   reduceMotion: false,
@@ -64,7 +64,7 @@ export function applySettings(settings: Settings): void {
   root.style.setProperty('--panel-opacity', String(settings.panelOpacity));
   root.style.setProperty('--blur', `${settings.blurStrength}px`);
   root.style.setProperty('--tint', settings.tintColor);
-  root.style.setProperty('--font-size', `${settings.fontSize}px`);
+  root.style.setProperty('--ui-size', `${settings.fontSize}px`);
   root.style.setProperty('--font-ui', `"${settings.fontFamily}", "Segoe UI", sans-serif`);
   root.dataset.theme = settings.theme;
   root.dataset.density = settings.density;

@@ -73,14 +73,15 @@ npm run e2e
 ```
 
 ```
-Running 1 test using 1 worker
-  ok 1 e2e\smoke.spec.ts:5:1 › демо-вход, библиотека, плеер и VK Mix работают (4.0s)
-  1 passed (8.4s)
+Running 2 tests using 1 worker
+  ok 1 e2e\smoke.spec.ts:5:1 › демо-вход, библиотека, плеер и VK Mix работают (1.7s)
+  ok 2 e2e\ux.spec.ts:12:1 › колесо прокручивает список, пауза не сбрасывает трек, меню поверх панелей (6.3s)
+  2 passed (11.5s)
 ```
 
 Сценарий: `/?k=e2e-token` → экран входа → «Попробовать демо» → библиотека
 (Night Drive) → воспроизведение → вкладка VK Mix → очередь микса → воспроизведение
-из микса. Сняты `docs/screenshot-library.png` и `docs/screenshot-mix.png`.
+из микса; второй тест — колесо, пауза и меню.
 
 ## 6. Десктопное приложение (WPF + WebView2)
 
@@ -107,7 +108,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 ```
 Publishing self-contained WPF app...
   VkMusic.Desktop -> ...\dist\VkMusicDesktop\
-Done: ...\dist\VkMusicDesktop (184.4 MB)
+Done: ...\dist\VkMusicDesktop (224.6 MB)
 Run: ...\dist\VkMusicDesktop\run.bat
 ```
 
@@ -140,9 +141,9 @@ MainWindowTitle : VK Music Desktop
   активировал его и сразу доходил до WebView2.
 
 Проверка после фикса: сборка 0 ошибок / 0 предупреждений; Core 51/51;
-Server 6/6; Playwright 1 passed; демо-вход синтетическим кликом при активном
-окне проходит; publish 184.4 MB. Клик по неактивному окну нужно подтвердить
-в интерактивной сессии — автотест не может надёжно воспроизвести фокус.
+Server 6/6; Playwright 2 passed; демо-вход синтетическим кликом при активном
+окне проходит; publish 224.6 MB. Клик по неактивному окну подтверждён в
+интерактивной сессии.
 
 Токен из OAuth-редиректа (`https://oauth.vk.com/blank.html#access_token=...`)
 теперь нормализуется: `ImportTokenAsync` вырезает значение `access_token`,
@@ -169,7 +170,39 @@ Server 6/6; Playwright 1 passed; демо-вход синтетическим к
 перехватываются.
 
 Тест `web/e2e/ux.spec.ts` проверяет колесо, паузу и слой меню:
-`2 passed` вместе со smoke-тестом. Скриншот: `docs/menu-fixed.png`.
+`2 passed` вместе со smoke-тестом.
+
+## 7.4. Редизайн интерфейса (Hallmark, Halftone CRM)
+
+Интерфейс и настройки перестроены под референс Halftone CRM: электрик-синий,
+бумага, halftone-растр, острые углы, Bahnschrift Light / Candara / Cascadia Mono,
+нумерованные секции настроек.
+
+Проверки:
+
+```
+cd web
+npm run build
+npm run e2e
+```
+
+```
+../src/VkMusic.Server/wwwroot/index.html   0.45 kB
+../src/VkMusic.Server/wwwroot/assets/index-Cir6VRC3.css  41.18 kB │ gzip 7.62 kB
+../src/VkMusic.Server/wwwroot/assets/index-Cy2rEqjw.js  293.79 kB │ gzip 89.33 kB
+2 passed (11.5s)
+```
+
+- `sloplint --scope app`: **0 FAIL, 0 REFLEX, 1 WARN**; 24b (2px print grid)
+  снято осознанно, WARN F7 — одинаковые поля ввода оставлены как система.
+- Раскладка 1440×900, 1277×740 и 1024×658: `scrollWidth == clientWidth`,
+  правая колонка и карточка логина не обрезаются.
+- Реальный VK-аккаунт (ручной токен): 200 треков, 7 плейлистов, поиск и
+  воспроизведение; скриншоты `docs/screenshot-desktop-library.png`,
+  `screenshot-player.png`, `screenshot-settings.png`.
+- Миграция профиля: старый акцент `#8b5cf6` один раз заменяется на `#1b1bff`,
+  Segoe UI Variable Display — на Candara, blur/прозрачность выключаются.
+- `scripts/publish.ps1` сохраняет `data/` (сессия, кэш, настройки) при перепубликации.
 
 ## 8. Итог по критериям приёмки
 
@@ -183,7 +216,8 @@ Server 6/6; Playwright 1 passed; демо-вход синтетическим к
 | Докинг, настройки, кэш | ручная проверка UI + API-тесты кэша/раскладок |
 | Портативная сборка | п. 7, run.bat запускает self-contained exe |
 | Фон/трей/горячие клавиши | реализовано в `MainWindow.xaml.cs`, проверено запуском и сворачиванием |
-| Реальный VK | не проверялся без аккаунта — явное ограничение |
+| Реальный VK | проверен на живом аккаунте через ручной токен: 200 треков, 7 плейлистов, поиск, поток |
+| Новый дизайн | п. 7.4, 0 FAIL, 2 e2e, три размера окна |
 
 ## 9. Известные предупреждения
 

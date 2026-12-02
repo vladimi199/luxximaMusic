@@ -103,12 +103,12 @@ export function Login(): React.JSX.Element {
 
   return (
     <div className="login-screen">
-      <div className="login-titlebar">
-        <div className="login-titlebar-drag" onMouseDown={() => startDrag()}>
+      <div className="login-bar">
+        <div className="login-bar-drag" onMouseDown={() => startDrag()}>
           <span className="brand-disc tiny" />
           <span>VK Music</span>
         </div>
-        <div className="login-titlebar-actions">
+        <div className="login-bar-actions">
           <button type="button" className="icon-btn tiny" title="Свернуть" onClick={minimize}>
             <Icon.minimize size={14} />
           </button>
@@ -117,15 +117,16 @@ export function Login(): React.JSX.Element {
           </button>
         </div>
       </div>
-      <div className="login-glow one" />
-      <div className="login-glow two" />
-
       <section className="login-brand">
         <div className="brand-mark">
           <span className="brand-disc" />
           <div>
             <div className="brand-name">VK Music</div>
-            <div className="brand-sub">desktop · mix · offline</div>
+            <div className="brand-sub">
+              <span>desktop</span>
+              <span>mix</span>
+              <span>offline</span>
+            </div>
           </div>
         </div>
         <h1>
@@ -209,7 +210,7 @@ export function Login(): React.JSX.Element {
               {busy ? 'Отправляем…' : 'Получить код'}
             </button>
             <p className="muted tiny">
-              Парольный вход может требовать подтверждения и зависит от ограничений VK API. Если не сработает — используйте OAuth.
+              Парольный вход может требовать подтверждения и зависит от ограничений VK API. Если не сработает, используйте OAuth.
             </p>
           </form>
         )}
@@ -285,7 +286,7 @@ export function Login(): React.JSX.Element {
         )}
 
         <div className="login-foot">
-          <span className="dot" /> Локальный сервер 127.0.0.1 · данные не покидают машину
+          Локальный сервер 127.0.0.1, данные не покидают машину
         </div>
       </section>
     </div>

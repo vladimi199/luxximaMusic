@@ -12,7 +12,7 @@ import {
   type PanelProps
 } from '../layout';
 
-const ACCENTS = ['#8b5cf6', '#22d3ee', '#f472b6', '#34d399', '#f59e0b', '#60a5fa'];
+const ACCENTS = ['#1b1bff', '#e8331f', '#0f7a4d', '#c76a00', '#6b2bd9', '#121212'];
 
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
   const { settings, fonts, updateSettings, auth, logout, toast } = useApp();
@@ -37,6 +37,15 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
       </header>
 
       <div className="panel-scroll">
+        <div className="settings-specimen">
+          <span className="specimen-a" aria-hidden>Aa</span>
+          <span className="specimen-meta">
+            <span>{settings.fontFamily}</span>
+            <span>{settings.fontSize} px</span>
+          </span>
+          <span className="specimen-accent" style={{ background: settings.accent }} aria-hidden />
+        </div>
+
         <section className="settings-section">
           <h3>Оформление</h3>
           <div className="field">
@@ -63,20 +72,6 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
 
           <div className="field">
             <label>
-              Прозрачность окна <span className="muted">{Math.round(settings.windowOpacity * 100)}%</span>
-            </label>
-            <input
-              type="range"
-              min={0.35}
-              max={1}
-              step={0.01}
-              value={settings.windowOpacity}
-              onChange={(event) => void updateSettings({ windowOpacity: Number(event.target.value) })}
-            />
-          </div>
-
-          <div className="field">
-            <label>
               Прозрачность панелей <span className="muted">{Math.round(settings.panelOpacity * 100)}%</span>
             </label>
             <input
@@ -86,36 +81,6 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               step={0.01}
               value={settings.panelOpacity}
               onChange={(event) => void updateSettings({ panelOpacity: Number(event.target.value) })}
-            />
-          </div>
-
-          <div className="field">
-            <label>Режим размытия</label>
-            <div className="segmented">
-              {(['off', 'blur', 'acrylic', 'mica'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={cn(settings.blurMode === mode && 'active')}
-                  onClick={() => void updateSettings({ blurMode: mode })}
-                >
-                  {mode === 'off' ? 'Выкл' : mode === 'blur' ? 'Blur' : mode === 'acrylic' ? 'Acrylic' : 'Mica'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <label>
-              Сила размытия панелей <span className="muted">{settings.blurStrength}px</span>
-            </label>
-            <input
-              type="range"
-              min={0}
-              max={40}
-              step={1}
-              value={settings.blurStrength}
-              onChange={(event) => void updateSettings({ blurStrength: Number(event.target.value) })}
             />
           </div>
 
@@ -238,7 +203,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             <span>Запускать свёрнутым в трей</span>
           </label>
           <p className="muted small">
-            Приложение продолжает играть в фоне при закрытии окна — плеер остаётся в трее.
+            Приложение продолжает играть в фоне при закрытии окна, плеер остаётся в трее.
           </p>
         </section>
 
@@ -306,7 +271,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             <div>
               <div className="strong">{auth?.user?.fullName ?? 'Не выполнен вход'}</div>
               <div className="muted small">
-                {auth?.demo ? 'Демо-режим' : auth?.provider === 'oAuth' ? 'VK OAuth' : auth?.provider === 'password' ? 'VK по телефону' : auth?.provider === 'manualToken' ? 'Ручной токен' : '—'}
+                {auth?.demo ? 'Демо-режим' : auth?.provider === 'oAuth' ? 'VK OAuth' : auth?.provider === 'password' ? 'VK по телефону' : auth?.provider === 'manualToken' ? 'Ручной токен' : 'неизвестно'}
               </div>
             </div>
             <button type="button" className="btn ghost sm" onClick={() => void logout()}>

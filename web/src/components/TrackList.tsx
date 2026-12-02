@@ -11,28 +11,24 @@ export function Cover({
   size?: number;
   className?: string;
 }): React.JSX.Element {
-  const hue = track ? hashHue(`${track.artist ?? track.title ?? ''}`) : 260;
   return (
     <div
       className={cn('cover', className)}
       style={{
         width: size,
         height: size,
-        backgroundImage: track?.photo
-          ? `url("${track.photo}")`
-          : `linear-gradient(135deg, hsl(${hue} 65% 42%), hsl(${hue + 60} 60% 28%))`
+        backgroundImage: track?.photo ? `url("${track.photo}")` : undefined,
+        backgroundSize: track?.photo ? 'cover' : undefined
       }}
       aria-hidden
     >
-      {!track?.photo && <Icon.music size={Math.max(14, Math.round(size * 0.42))} />}
+      {!track?.photo && (
+        <span className="cover-initial" style={{ fontSize: Math.max(12, Math.round(size * 0.4)) }}>
+          {track?.title?.trim().charAt(0).toUpperCase() || '♪'}
+        </span>
+      )}
     </div>
   );
-}
-
-function hashHue(value: string): number {
-  let hash = 0;
-  for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) % 360;
-  return hash;
 }
 
 export function TrackList({
@@ -57,9 +53,9 @@ export function TrackList({
   onRemove?: (track: Track) => void;
   compact?: boolean;
   emptyText?: string;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   if (tracks.length === 0) {
-    return <div className="empty-state">{emptyText}</div>;
+    return emptyText ? <div className="empty-state">{emptyText}</div> : null;
   }
 
   return (

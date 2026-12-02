@@ -142,7 +142,7 @@ function Shell(): React.JSX.Element {
   return (
     <div className={cn('app-shell', settings.blurMode === 'off' && 'no-blur')}>
       <header
-        className="titlebar"
+        className="app-bar"
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button, input, select, .panel-menu, .no-drag')) return;
           startDrag();
@@ -152,12 +152,12 @@ function Shell(): React.JSX.Element {
           maximize();
         }}
       >
-        <div className="titlebar-brand">
+        <div className="bar-brand">
           <span className="mini-disc" />
           <span className="mini-name">VK Music</span>
         </div>
 
-        <div className="titlebar-tools no-drag">
+        <div className="bar-tools no-drag">
           <select
             className="workspace-select"
             value={workspace}
@@ -215,18 +215,18 @@ function Shell(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="titlebar-spacer" />
+        <div className="bar-spacer" />
 
-        <div className="titlebar-status">
-          <span className={cn('status-dot', auth?.demo ? 'demo' : 'online')} />
-          <span>{auth?.demo ? 'Демо' : auth?.user?.firstName ?? 'VK'}</span>
+        <div className="bar-status">
+          <span className="status-tag">{auth?.demo ? 'демо' : 'online'}</span>
+          <span>{auth?.demo ? 'Слушатель' : auth?.user?.firstName ?? 'VK'}</span>
         </div>
 
         <button type="button" className="avatar no-drag" onClick={openSettings} title="Аккаунт и настройки">
           {avatar ? <img src={avatar} alt="" /> : <span>{auth?.user?.firstName?.[0] ?? 'V'}</span>}
         </button>
 
-        <div className="window-controls no-drag">
+        <div className="app-caption no-drag">
           <button type="button" onClick={minimize} title="Свернуть">
             <Icon.minimize size={15} />
           </button>
