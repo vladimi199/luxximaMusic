@@ -22,3 +22,5 @@ data/
 __pycache__/
 *.pyc
 publish/
+
+.layout-data/
