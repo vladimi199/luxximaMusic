@@ -47,7 +47,7 @@ public sealed class StorageTests : IDisposable
         var file = System.IO.Path.Combine(_dir.Path, "settings.json");
         var store = new SettingsStore(file);
         var defaults = store.Load();
-        Assert.Equal("#6d9cff", defaults.Accent);
+        Assert.Equal("#9be56a", defaults.Accent);
 
         var changed = store.Load();
         changed.Accent = "#ff0000";
@@ -72,8 +72,8 @@ public sealed class StorageTests : IDisposable
         store.Save(s);
 
         var reset = store.Reset();
-        Assert.Equal("#6d9cff", reset.Accent);
-        Assert.Equal("#6d9cff", store.Load().Accent);
+        Assert.Equal("#9be56a", reset.Accent);
+        Assert.Equal("#9be56a", store.Load().Accent);
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public sealed class StorageTests : IDisposable
         }.Normalize();
 
         Assert.Equal("glass", settings.Theme);
-        Assert.Equal("#6d9cff", settings.Accent);
-        Assert.Equal("#b18cff", settings.AccentSecondary);
+        Assert.Equal("#9be56a", settings.Accent);
+        Assert.Equal("#4ade80", settings.AccentSecondary);
         Assert.Equal(0.52, settings.PanelOpacity);
         Assert.Equal(28, settings.BlurStrength);
         Assert.Equal(BlurMode.Acrylic, settings.BlurMode);
@@ -124,7 +124,7 @@ public sealed class StorageTests : IDisposable
         var store = new SettingsStore(file);
         var loaded = store.Load();
 
-        Assert.Equal("#6d9cff", loaded.Accent);
+        Assert.Equal("#9be56a", loaded.Accent);
         Assert.NotEmpty(Directory.GetFiles(_dir.Path, "settings.json.corrupt-*"));
     }
 

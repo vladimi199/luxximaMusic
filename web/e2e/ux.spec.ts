@@ -9,7 +9,7 @@ function seconds(text: string): number {
 
 test.use({ viewport: { width: 1277, height: 640 } });
 
-test('колесо прокручивает библиотеку, пауза не сбрасывает трек, рельс переключает разделы', async ({ page }) => {
+test('колесо прокручивает библиотеку, пауза не сбрасывает трек, меню переключает разделы', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.clear(); } catch { /* noop */ } });
   await page.goto(`/?k=${TOKEN}`);
   // Тесты идут в одном сервере: сбрасываем демо-сессию, оставшуюся от соседнего теста.
@@ -18,11 +18,11 @@ test('колесо прокручивает библиотеку, пауза н�
   await page.getByRole('button', { name: /Попробовать демо/ }).click();
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
 
-  await page.locator('.rail-btn', { hasText: 'Библиотека' }).click();
+  await page.locator('.nav-btn', { hasText: 'Библиотека' }).click();
   await expect(page.locator('.track-row').first()).toBeVisible({ timeout: 20_000 });
 
   // Колесо мыши над библиотекой.
-  const scroll = page.locator('.dotify-view');
+  const scroll = page.locator('.dotify-main');
   const box = await scroll.boundingBox();
   const before = await scroll.evaluate((element) => element.scrollTop);
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -45,7 +45,7 @@ test('колесо прокручивает библиотеку, пауза н�
   expect(resumed).toBeGreaterThanOrEqual(paused);
 
   // Рельс переключает разделы и оставляет плеер на месте.
-  await page.locator('.rail-btn', { hasText: 'Плеер' }).click();
+  await page.locator('.nav-btn', { hasText: 'Плеер' }).click();
   await expect(page.getByText('Очередь')).toBeVisible();
   await expect(page.locator('.now-bar-meta .strong')).toHaveText('Night Drive');
 

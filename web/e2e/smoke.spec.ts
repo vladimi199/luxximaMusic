@@ -11,7 +11,7 @@ test('демо-вход, библиотека, плеер и VK Mix работа
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('heading', { name: /Звуки для вашего дня/ })).toBeVisible();
 
-  await page.locator('.rail-btn', { hasText: 'Библиотека' }).click();
+  await page.locator('.nav-btn', { hasText: 'Библиотека' }).click();
   const firstRow = page.locator('.track-row').first();
   await expect(firstRow).toBeVisible({ timeout: 20_000 });
   await expect(firstRow.locator('.track-title')).toHaveText('Night Drive');
@@ -22,7 +22,7 @@ test('демо-вход, библиотека, плеер и VK Mix работа
 
   await page.screenshot({ path: '../docs/screenshot-library.png' });
 
-  await page.locator('.rail-btn', { hasText: 'VK Mix' }).click();
+  await page.locator('.nav-btn', { hasText: 'VK Mix' }).click();
   await expect(page.locator('.mix-card-row').first()).toBeVisible({ timeout: 20_000 });
   expect(await page.locator('.mix-card-row').count()).toBeGreaterThan(0);
 

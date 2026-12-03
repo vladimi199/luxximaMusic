@@ -37,8 +37,8 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'glass',
-  accent: '#6d9cff',
-  accentSecondary: '#b18cff',
+  accent: '#9be56a',
+  accentSecondary: '#4ade80',
   windowOpacity: 1,
   panelOpacity: 0.52,
   blurMode: 'acrylic',

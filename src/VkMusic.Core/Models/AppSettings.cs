@@ -11,8 +11,8 @@ public enum BlurMode
 public sealed class AppSettings
 {
     public string Theme { get; set; } = "glass";
-    public string Accent { get; set; } = "#6d9cff";
-    public string AccentSecondary { get; set; } = "#b18cff";
+    public string Accent { get; set; } = "#9be56a";
+    public string AccentSecondary { get; set; } = "#4ade80";
     public double WindowOpacity { get; set; } = 1;
     public double PanelOpacity { get; set; } = 0.52;
     public BlurMode BlurMode { get; set; } = BlurMode.Acrylic;
@@ -45,8 +45,8 @@ public sealed class AppSettings
         };
         if (wasDark)
         {
-            Accent = "#6d9cff";
-            AccentSecondary = "#b18cff";
+            Accent = "#9be56a";
+            AccentSecondary = "#4ade80";
             PanelOpacity = 0.52;
             BlurMode = BlurMode.Acrylic;
             BlurStrength = 28;
@@ -58,8 +58,8 @@ public sealed class AppSettings
         if (Theme == "paper" && Accent == "#1b1bff" && FontFamily == "Candara" && PanelOpacity >= 0.99 && BlurStrength <= 1)
         {
             Theme = "glass";
-            Accent = "#6d9cff";
-            AccentSecondary = "#b18cff";
+            Accent = "#9be56a";
+            AccentSecondary = "#4ade80";
             PanelOpacity = 0.52;
             BlurMode = BlurMode.Acrylic;
             BlurStrength = 28;
@@ -70,10 +70,10 @@ public sealed class AppSettings
         // Profiles saved by the old acrylic build (purple accent, opaque panels,
         // zero blur) receive the liquid-glass defaults once. Their theme and
         // font choices are kept; the sliders stay free afterwards.
-        if (Accent == "#8b5cf6" || (PanelOpacity >= 0.99 && BlurStrength <= 1 && Theme == "glass"))
+        if (Accent == "#8b5cf6" || Accent == "#6d9cff" || (PanelOpacity >= 0.99 && BlurStrength <= 1 && Theme == "glass"))
         {
-            Accent = "#6d9cff";
-            AccentSecondary = "#b18cff";
+            Accent = "#9be56a";
+            AccentSecondary = "#4ade80";
             PanelOpacity = 0.52;
             BlurMode = BlurMode.Acrylic;
             BlurStrength = 28;

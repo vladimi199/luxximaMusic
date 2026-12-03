@@ -12,10 +12,10 @@ import {
   type PanelProps
 } from '../layout';
 
-const ACCENTS = ['#6d9cff', '#2f6bff', '#b18cff', '#39d2b0', '#e0b15a', '#e06a4f', '#f4f1e9'];
+const ACCENTS = ['#9be56a', '#2f6bff', '#4ade80', '#39d2b0', '#e0b15a', '#e06a4f', '#f4f1e9'];
 
 const THEMES = [
-  { id: 'glass', name: 'Жидкое стекло', hint: 'тёмный сланец, блюр', swatch: 'linear-gradient(135deg,#1b2740,#6d9cff)', accent: '#6d9cff', secondary: '#b18cff', font: 'Segoe UI Variable Display' },
+  { id: 'glass', name: 'Жидкое стекло', hint: 'тёмный сланец, блюр', swatch: 'linear-gradient(135deg,#1b2740,#9be56a)', accent: '#9be56a', secondary: '#4ade80', font: 'Segoe UI Variable Display' },
   { id: 'frost', name: 'Мороз', hint: 'светлое стекло', swatch: 'linear-gradient(135deg,#f4f8ff,#7fb0ff)', accent: '#2f6bff', secondary: '#7d5cff', font: 'Candara' },
   { id: 'paper', name: 'Бумага', hint: 'печатный стиль', swatch: 'linear-gradient(135deg,#f4f1e9,#1b1bff)', accent: '#1b1bff', secondary: '#e8331f', font: 'Candara' },
   { id: 'noir', name: 'Нуар', hint: 'чёрный янтарь', swatch: 'linear-gradient(135deg,#111,#e0b15a)', accent: '#e0b15a', secondary: '#f06d4f', font: 'Segoe UI Variable Display' }

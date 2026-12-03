@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { Icon } from './icons';
-import { cn, formatTime } from './format';
+import { cn, formatTime, plural } from './format';
 import { useApp, usePlayer } from './store';
 import { TrackList, Cover } from './components/TrackList';
 import { NowPlaying } from './components/NowPlaying';
@@ -23,17 +23,6 @@ const NAV: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: 'dock', label: 'Стол', icon: 'layout' },
   { id: 'settings', label: 'Настройки', icon: 'settings' }
 ];
-
-const PAGE_TITLES: Record<View, string> = {
-  home: 'Главная',
-  search: 'Поиск',
-  library: 'Библиотека',
-  playlists: 'Плейлисты',
-  mix: 'VK Mix',
-  player: 'Сейчас играет',
-  dock: 'Стол',
-  settings: 'Настройки'
-};
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -144,27 +133,30 @@ export function DotifyShell(): React.JSX.Element {
     }
   }, [toast]);
 
-  const title = view === 'home'
-    ? greeting()
-    : PAGE_TITLES[view];
-
   return (
     <div className="dotify-shell">
       <div className="dotify-bg" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
       <div className="dotify-bg-tint" />
 
-      <aside className="dotify-rail">
-        <div className="rail-logo" title="VK Music">
-          <Icon.disc size={20} />
+      <header
+        className="dotify-nav"
+        onMouseDown={(event) => {
+          if ((event.target as HTMLElement).closest('button, input, a, select')) return;
+          startDrag();
+        }}
+      >
+        <div className="nav-brand">
+          <Icon.disc size={18} />
+          <span>VK Music</span>
         </div>
-        <nav className="rail-nav" aria-label="Разделы">
+        <nav className="top-nav" aria-label="Разделы">
           {NAV.map((item) => {
             const PanelIcon = Icon[item.icon];
             return (
               <button
                 key={item.id}
                 type="button"
-                className={cn('rail-btn', view === item.id && 'active')}
+                className={cn('nav-btn', view === item.id && 'active')}
                 title={item.label}
                 aria-label={item.label}
                 aria-current={view === item.id ? 'page' : undefined}
@@ -173,46 +165,29 @@ export function DotifyShell(): React.JSX.Element {
                   setView(item.id);
                 }}
               >
-                <PanelIcon size={19} />
+                <PanelIcon size={17} />
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
-        <div className="rail-bottom">
-          <button type="button" className="rail-avatar" onClick={() => setView('settings')} title="Аккаунт">
+        <div className="nav-right">
+          <button type="button" className="nav-search" onClick={() => setView('search')} aria-label="Поиск">
+            <Icon.search size={16} />
+          </button>
+          <span className="dotify-status">{auth?.demo ? 'демо' : 'online'}</span>
+          <button type="button" className="nav-avatar" onClick={() => setView('settings')} title="Аккаунт">
             {auth?.user?.photo ? <img src={auth.user.photo} alt="" /> : <span>{auth?.user?.firstName?.[0] ?? 'V'}</span>}
           </button>
+          <div className="dotify-caption">
+            <button type="button" onClick={minimize} title="Свернуть"><Icon.minimize size={14} /></button>
+            <button type="button" onClick={maximize} title="Развернуть"><Icon.maximize size={14} /></button>
+            <button type="button" onClick={closeWindow} aria-label="Закрыть"><Icon.x size={14} /></button>
+          </div>
         </div>
-      </aside>
+      </header>
 
       <main className="dotify-main">
-        <header
-          className="dotify-topbar"
-          onMouseDown={(event) => {
-            if ((event.target as HTMLElement).closest('button, input, a, select')) return;
-            startDrag();
-          }}
-        >
-          <div className="dotify-heading">
-            <span className="dotify-kicker">{view === 'home' ? 'Ваша музыка' : 'VK Music'}</span>
-            <h1>{title}</h1>
-          </div>
-          <div className="dotify-top-actions">
-            <button type="button" className="dotify-search-pill" onClick={() => setView('search')}>
-              <Icon.search size={15} />
-              <span>Поиск</span>
-              <kbd>⌘ K</kbd>
-            </button>
-            <span className="dotify-status">{auth?.demo ? 'демо' : 'online'}</span>
-            <div className="dotify-caption">
-              <button type="button" onClick={minimize} title="Свернуть"><Icon.minimize size={14} /></button>
-              <button type="button" onClick={maximize} title="Развернуть"><Icon.maximize size={14} /></button>
-              <button type="button" onClick={closeWindow} title="Закрыть"><Icon.x size={14} /></button>
-            </div>
-          </div>
-        </header>
-
         <section className="dotify-view">
           {view === 'home' && (
             <HomeView
@@ -268,6 +243,7 @@ export function DotifyShell(): React.JSX.Element {
 
           {view === 'settings' && (
             <div className="dotify-embed">
+              <h1 className="dotify-embed-title">Настройки</h1>
               <SettingsPanel layout={layout} setLayout={setLayout} />
             </div>
           )}
@@ -308,8 +284,13 @@ function HomeView({
       </div>
 
       <div className="home-hero" onClick={hero ? () => onPlay(tracks, 0, 'VK Mix') : onOpenMix}>
-        <div className="home-hero-art">
-          {hero ? <Cover track={hero} size={196} /> : <Icon.sparkles size={56} />}
+        <div className="home-hero-art hero-mosaic">
+          {tracks.slice(0, 3).map((track, index) => (
+            <div key={track.key} className={cn('hero-tile', `tile-${index}`)}>
+              <Cover track={track} size={172} />
+            </div>
+          ))}
+          {tracks.length === 0 && <Icon.sparkles size={56} />}
         </div>
         <div className="home-hero-copy">
           <span className="dotify-kicker">Персональный микс</span>
@@ -428,7 +409,7 @@ function LibraryView({
 }): React.JSX.Element {
   const { library } = useApp();
   const player = usePlayer();
-  const [tab, setTab] = useState<'tracks' | 'playlists' | 'albums' | 'artists'>('tracks');
+  const [tab, setTab] = useState<'all' | 'tracks' | 'playlists' | 'albums' | 'artists'>('all');
   const tracks = library?.tracks ?? [];
   const albums = useMemo(
     () => [...groupBy(tracks, (t) => t.album || 'Синглы').entries()],
@@ -447,7 +428,8 @@ function LibraryView({
       </div>
       <div className="segmented-tabs" role="tablist">
         {([
-          ['tracks', 'Все'],
+          ['all', 'Все'],
+          ['tracks', 'Треки'],
           ['playlists', 'Плейлисты'],
           ['albums', 'Альбомы'],
           ['artists', 'Исполнители']
@@ -464,6 +446,63 @@ function LibraryView({
           </button>
         ))}
       </div>
+
+      {tab === 'all' && (
+        <div className="library-overview">
+          <section className="library-block">
+            <div className="library-block-head"><h3>Треки</h3><span>{tracks.length}</span></div>
+            <TrackList
+              tracks={tracks.slice(0, 6)}
+              activeKey={player.current?.key}
+              playing={player.playing}
+              onPlay={(_, index) => onPlay(tracks, index, 'Моя музыка')}
+              onLike={onLike}
+            />
+          </section>
+
+          <section className="library-block">
+            <div className="library-block-head"><h3>Плейлисты</h3><span>{library?.playlists.length ?? 0}</span></div>
+            <div className="playlist-grid">
+              {(library?.playlists ?? []).slice(0, 6).map((item) => (
+                <button key={item.key} type="button" className="playlist-card dotify-playlist" onClick={() => onOpenPlaylist(item.key)}>
+                  <PlaylistArt playlist={item} />
+                  <div className="playlist-card-body">
+                    <strong>{item.title}</strong>
+                    <span>{item.count} треков</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="library-block">
+            <div className="library-block-head"><h3>Альбомы</h3><span>{albums.length}</span></div>
+            <div className="card-grid">
+              {albums.slice(0, 6).map(([album, list]) => (
+                <button key={album} type="button" className="track-card" onClick={() => onPlay(list, 0, album)}>
+                  <Cover track={list[0]} size={168} />
+                  <span className="track-card-play"><Icon.play size={18} /></span>
+                  <strong>{album}</strong>
+                  <span>{list[0].artist}, {list.length} треков</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="library-block">
+            <div className="library-block-head"><h3>Исполнители</h3><span>{artists.length}</span></div>
+            <div className="artist-grid">
+              {artists.slice(0, 8).map(([artist, list]) => (
+                <button key={artist} type="button" className="artist-card" onClick={() => onPlay(list, 0, artist)}>
+                  <Cover track={list[0]} size={92} className="round" />
+                  <strong>{artist}</strong>
+                  <span>{list.length} треков</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
 
       {tab === 'tracks' && (
         <TrackList
@@ -531,7 +570,7 @@ function PlaylistsView({ onOpen }: { onOpen: (key: string) => void }): React.JSX
       <div className="view-head playlists-head">
         <div>
           <h2>Плейлисты</h2>
-          <p>{playlists.length} плейлистов из VK Музыки</p>
+          <p>{playlists.length} {plural(playlists.length, 'плейлист', 'плейлиста', 'плейлистов')} из VK Музыки</p>
         </div>
         <button
           type="button"
