@@ -9,6 +9,7 @@ interface WebViewWindow extends Window {
 export type HostMessage =
   | { type: 'window'; action: 'minimize' | 'maximize' | 'close' | 'drag' }
   | { type: 'window'; action: 'alwaysOnTop'; value: boolean }
+  | { type: 'window'; action: 'opacity'; value: number }
   | { type: 'auth'; action: 'oauth' }
   | { type: 'app'; action: 'ready' };
 
@@ -47,6 +48,10 @@ export function openVkOAuth(): void {
 
 export function setAlwaysOnTop(value: boolean): void {
   postToHost({ type: 'window', action: 'alwaysOnTop', value });
+}
+
+export function setWindowOpacity(value: number): void {
+  postToHost({ type: 'window', action: 'opacity', value: Math.min(1, Math.max(0.6, value)) });
 }
 
 interface WebViewHostEvents {

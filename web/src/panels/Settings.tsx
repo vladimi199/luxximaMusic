@@ -12,7 +12,14 @@ import {
   type PanelProps
 } from '../layout';
 
-const ACCENTS = ['#1b1bff', '#e8331f', '#0f7a4d', '#c76a00', '#6b2bd9', '#121212'];
+const ACCENTS = ['#6d9cff', '#2f6bff', '#b18cff', '#39d2b0', '#e0b15a', '#e06a4f', '#f4f1e9'];
+
+const THEMES = [
+  { id: 'glass', name: 'Жидкое стекло', hint: 'тёмный сланец, блюр', swatch: 'linear-gradient(135deg,#1b2740,#6d9cff)', accent: '#6d9cff', secondary: '#b18cff', font: 'Segoe UI Variable Display' },
+  { id: 'frost', name: 'Мороз', hint: 'светлое стекло', swatch: 'linear-gradient(135deg,#f4f8ff,#7fb0ff)', accent: '#2f6bff', secondary: '#7d5cff', font: 'Candara' },
+  { id: 'paper', name: 'Бумага', hint: 'печатный стиль', swatch: 'linear-gradient(135deg,#f4f1e9,#1b1bff)', accent: '#1b1bff', secondary: '#e8331f', font: 'Candara' },
+  { id: 'noir', name: 'Нуар', hint: 'чёрный янтарь', swatch: 'linear-gradient(135deg,#111,#e0b15a)', accent: '#e0b15a', secondary: '#f06d4f', font: 'Segoe UI Variable Display' }
+] as const;
 
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
   const { settings, fonts, updateSettings, auth, logout, toast } = useApp();
@@ -46,6 +53,21 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
           <span className="specimen-accent" style={{ background: settings.accent }} aria-hidden />
         </div>
 
+        <div className="settings-themes" role="group" aria-label="Тема оформления">
+          {THEMES.map((theme) => (
+            <button
+              key={theme.id}
+              type="button"
+              className={cn('theme-card', settings.theme === theme.id && 'active')}
+              onClick={() => void updateSettings({ theme: theme.id, accent: theme.accent, accentSecondary: theme.secondary, fontFamily: theme.font })}
+            >
+              <span className="theme-card-swatch" style={{ background: theme.swatch }} />
+              <span>{theme.name}</span>
+              <small>{theme.hint}</small>
+            </button>
+          ))}
+        </div>
+
         <section className="settings-section">
           <h3>Оформление</h3>
           <div className="field">
@@ -72,17 +94,68 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
 
           <div className="field">
             <label>
+              Размытие стекла <span className="muted">{Math.round(settings.blurStrength)} px</span>
+            </label>
+            <input
+              type="range"
+              min={0}
+              max={60}
+              step={1}
+              value={settings.blurStrength}
+              onChange={(event) => void updateSettings({ blurStrength: Number(event.target.value) })}
+            />
+          </div>
+
+          <div className="field">
+            <label>
               Прозрачность панелей <span className="muted">{Math.round(settings.panelOpacity * 100)}%</span>
             </label>
             <input
               type="range"
-              min={0.25}
+              min={0.12}
               max={1}
               step={0.01}
               value={settings.panelOpacity}
               onChange={(event) => void updateSettings({ panelOpacity: Number(event.target.value) })}
             />
           </div>
+
+          <div className="field">
+            <label>
+              Прозрачность окна <span className="muted">{Math.round(settings.windowOpacity * 100)}%</span>
+            </label>
+            <input
+              type="range"
+              min={0.6}
+              max={1}
+              step={0.01}
+              value={settings.windowOpacity}
+              onChange={(event) => void updateSettings({ windowOpacity: Number(event.target.value) })}
+            />
+          </div>
+
+          <div className="field">
+            <label>
+              Насыщенность стекла <span className="muted">{Math.round(settings.glassSaturation * 100)}%</span>
+            </label>
+            <input
+              type="range"
+              min={1}
+              max={2}
+              step={0.05}
+              value={settings.glassSaturation}
+              onChange={(event) => void updateSettings({ glassSaturation: Number(event.target.value) })}
+            />
+          </div>
+
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={settings.texture}
+              onChange={(event) => void updateSettings({ texture: event.target.checked })}
+            />
+            <span>Зерно и текстура стекла</span>
+          </label>
 
           <div className="field-row">
             <div className="field grow">

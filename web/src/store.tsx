@@ -36,15 +36,17 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'light',
-  accent: '#1b1bff',
-  accentSecondary: '#ff4d00',
+  theme: 'glass',
+  accent: '#6d9cff',
+  accentSecondary: '#b18cff',
   windowOpacity: 1,
-  panelOpacity: 1,
-  blurMode: 'off',
-  blurStrength: 0,
-  tintColor: '#f4f1e9',
-  fontFamily: 'Candara',
+  panelOpacity: 0.52,
+  blurMode: 'acrylic',
+  blurStrength: 28,
+  glassSaturation: 1.45,
+  texture: true,
+  tintColor: '#0b0f16',
+  fontFamily: 'Segoe UI Variable Display',
   fontSize: 15,
   density: 'normal',
   reduceMotion: false,
@@ -63,12 +65,15 @@ export function applySettings(settings: Settings): void {
   root.style.setProperty('--window-opacity', String(settings.windowOpacity));
   root.style.setProperty('--panel-opacity', String(settings.panelOpacity));
   root.style.setProperty('--blur', `${settings.blurStrength}px`);
+  root.style.setProperty('--glass-sat', String(settings.glassSaturation ?? 1.45));
+  root.style.setProperty('--texture-opacity', settings.texture ? '1' : '0');
   root.style.setProperty('--tint', settings.tintColor);
   root.style.setProperty('--ui-size', `${settings.fontSize}px`);
   root.style.setProperty('--font-ui', `"${settings.fontFamily}", "Segoe UI", sans-serif`);
   root.dataset.theme = settings.theme;
   root.dataset.density = settings.density;
   root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
+  root.dataset.texture = settings.texture ? 'on' : 'off';
   root.dataset.blur = settings.blurMode;
   root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
 }

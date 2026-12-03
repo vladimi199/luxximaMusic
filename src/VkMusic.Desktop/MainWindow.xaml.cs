@@ -290,6 +290,13 @@ public partial class MainWindow : Window
                     if (root.TryGetProperty("value", out var value))
                         Topmost = value.ValueKind == JsonValueKind.True;
                     break;
+                case "opacity":
+                    if (root.TryGetProperty("value", out var opacity) &&
+                        opacity.TryGetDouble(out var amount))
+                    {
+                        Opacity = Math.Min(1, Math.Max(0.6, amount));
+                    }
+                    break;
             }
         }
         catch (JsonException)

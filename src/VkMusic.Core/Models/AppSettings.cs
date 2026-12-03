@@ -10,15 +10,17 @@ public enum BlurMode
 
 public sealed class AppSettings
 {
-    public string Theme { get; set; } = "light";
-    public string Accent { get; set; } = "#1b1bff";
-    public string AccentSecondary { get; set; } = "#ff4d00";
+    public string Theme { get; set; } = "glass";
+    public string Accent { get; set; } = "#6d9cff";
+    public string AccentSecondary { get; set; } = "#b18cff";
     public double WindowOpacity { get; set; } = 1;
-    public double PanelOpacity { get; set; } = 1;
-    public BlurMode BlurMode { get; set; } = BlurMode.Off;
-    public double BlurStrength { get; set; } = 0;
-    public string TintColor { get; set; } = "#f4f1e9";
-    public string FontFamily { get; set; } = "Candara";
+    public double PanelOpacity { get; set; } = 0.52;
+    public BlurMode BlurMode { get; set; } = BlurMode.Acrylic;
+    public double BlurStrength { get; set; } = 28;
+    public double GlassSaturation { get; set; } = 1.45;
+    public bool Texture { get; set; } = true;
+    public string TintColor { get; set; } = "#0b0f16";
+    public string FontFamily { get; set; } = "Segoe UI Variable Display";
     public double FontSize { get; set; } = 15;
     public string Density { get; set; } = "normal";
     public bool ReduceMotion { get; set; }
@@ -31,33 +33,69 @@ public sealed class AppSettings
 
     public AppSettings Normalize()
     {
-        // One-time migration from the old glass defaults: the rebuilt interface
-        // is a light, opaque print system, so a untouched profile moves with it.
-        if (Accent == "#8b5cf6")
+        // One-time migration: the print edition gave way to the liquid-glass
+        // theme family. An untouched paper profile moves to the glass preset;
+        // the paper preset stays selectable in Settings.
+        var wasDark = Theme == "dark";
+        Theme = Theme switch
         {
-            Accent = "#1b1bff";
-            AccentSecondary = "#ff4d00";
-            WindowOpacity = 1;
-            PanelOpacity = 1;
-            BlurMode = BlurMode.Off;
-            BlurStrength = 0;
-            TintColor = "#f4f1e9";
-            if (FontFamily == "Segoe UI Variable Display") FontFamily = "Candara";
+            "dark" => "glass",
+            "light" => "paper",
+            _ => Theme
+        };
+        if (wasDark)
+        {
+            Accent = "#6d9cff";
+            AccentSecondary = "#b18cff";
+            PanelOpacity = 0.52;
+            BlurMode = BlurMode.Acrylic;
+            BlurStrength = 28;
+            GlassSaturation = 1.45;
+            Texture = true;
+            TintColor = "#0b0f16";
+            FontFamily = "Segoe UI Variable Display";
+        }
+        if (Theme == "paper" && Accent == "#1b1bff" && FontFamily == "Candara" && PanelOpacity >= 0.99 && BlurStrength <= 1)
+        {
+            Theme = "glass";
+            Accent = "#6d9cff";
+            AccentSecondary = "#b18cff";
+            PanelOpacity = 0.52;
+            BlurMode = BlurMode.Acrylic;
+            BlurStrength = 28;
+            TintColor = "#0b0f16";
+            FontFamily = "Segoe UI Variable Display";
         }
 
-        Theme = Theme is "light" or "dark" ? Theme : "light";
+        // Profiles saved by the old acrylic build (purple accent, opaque panels,
+        // zero blur) receive the liquid-glass defaults once. Their theme and
+        // font choices are kept; the sliders stay free afterwards.
+        if (Accent == "#8b5cf6" || (PanelOpacity >= 0.99 && BlurStrength <= 1 && Theme == "glass"))
+        {
+            Accent = "#6d9cff";
+            AccentSecondary = "#b18cff";
+            PanelOpacity = 0.52;
+            BlurMode = BlurMode.Acrylic;
+            BlurStrength = 28;
+            GlassSaturation = 1.45;
+            Texture = true;
+            TintColor = "#0b0f16";
+        }
+
+        Theme = Theme is "paper" or "glass" or "frost" or "noir" ? Theme : "glass";
         Accent = NormalizeColor(Accent, "#1b1bff");
         AccentSecondary = NormalizeColor(AccentSecondary, "#ff4d00");
         TintColor = NormalizeColor(TintColor, "#f4f1e9");
         WindowOpacity = Math.Clamp(WindowOpacity, 0.35, 1);
-        PanelOpacity = Math.Clamp(PanelOpacity, 0.15, 1);
-        BlurStrength = Math.Clamp(BlurStrength, 0, 40);
+        PanelOpacity = Math.Clamp(PanelOpacity, 0.12, 1);
+        BlurStrength = Math.Clamp(BlurStrength, 0, 60);
+        GlassSaturation = Math.Clamp(GlassSaturation, 1, 2);
         FontSize = Math.Clamp(FontSize, 11, 22);
         Novelty = Math.Clamp(Novelty, 0, 1);
         CrossfadeSec = Math.Clamp(CrossfadeSec, 0, 12);
         CacheLimitMb = Math.Clamp(CacheLimitMb, 128, 51200);
         Density = Density is "compact" or "normal" or "comfortable" ? Density : "normal";
-        if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Candara";
+        if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Segoe UI Variable Display";
         if (string.IsNullOrWhiteSpace(Language)) Language = "ru";
         return this;
     }

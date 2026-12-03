@@ -47,7 +47,7 @@ public sealed class StorageTests : IDisposable
         var file = System.IO.Path.Combine(_dir.Path, "settings.json");
         var store = new SettingsStore(file);
         var defaults = store.Load();
-        Assert.Equal("#1b1bff", defaults.Accent);
+        Assert.Equal("#6d9cff", defaults.Accent);
 
         var changed = store.Load();
         changed.Accent = "#ff0000";
@@ -72,8 +72,47 @@ public sealed class StorageTests : IDisposable
         store.Save(s);
 
         var reset = store.Reset();
-        Assert.Equal("#1b1bff", reset.Accent);
-        Assert.Equal("#1b1bff", store.Load().Accent);
+        Assert.Equal("#6d9cff", reset.Accent);
+        Assert.Equal("#6d9cff", store.Load().Accent);
+    }
+
+    [Fact]
+    public void Settings_NormalizeMigratesLegacyDarkProfileToGlass()
+    {
+        var settings = new AppSettings
+        {
+            Theme = "dark",
+            Accent = "#1e1e1f",
+            PanelOpacity = 1,
+            BlurStrength = 0,
+            BlurMode = BlurMode.Off,
+            FontFamily = "Bahnschrift Light"
+        }.Normalize();
+
+        Assert.Equal("glass", settings.Theme);
+        Assert.Equal("#6d9cff", settings.Accent);
+        Assert.Equal("#b18cff", settings.AccentSecondary);
+        Assert.Equal(0.52, settings.PanelOpacity);
+        Assert.Equal(28, settings.BlurStrength);
+        Assert.Equal(BlurMode.Acrylic, settings.BlurMode);
+        Assert.Equal("Segoe UI Variable Display", settings.FontFamily);
+    }
+
+    [Fact]
+    public void Settings_NormalizeKeepsExplicitGlassChoices()
+    {
+        var settings = new AppSettings
+        {
+            Theme = "glass",
+            Accent = "#ff0000",
+            PanelOpacity = 0.8,
+            BlurStrength = 12
+        }.Normalize();
+
+        Assert.Equal("glass", settings.Theme);
+        Assert.Equal("#ff0000", settings.Accent);
+        Assert.Equal(0.8, settings.PanelOpacity);
+        Assert.Equal(12, settings.BlurStrength);
     }
 
     [Fact]
@@ -85,7 +124,7 @@ public sealed class StorageTests : IDisposable
         var store = new SettingsStore(file);
         var loaded = store.Load();
 
-        Assert.Equal("#1b1bff", loaded.Accent);
+        Assert.Equal("#6d9cff", loaded.Accent);
         Assert.NotEmpty(Directory.GetFiles(_dir.Path, "settings.json.corrupt-*"));
     }
 

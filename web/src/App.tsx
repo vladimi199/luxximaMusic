@@ -3,6 +3,7 @@ import { useApp, usePlayer, PlayerProvider } from './store';
 import { Icon } from './icons';
 import { cn } from './format';
 import { Login } from './Login';
+import { DotifyShell } from './DotifyShell';
 import { Dock } from './components/Dock';
 import { NowPlaying } from './components/NowPlaying';
 import { PANELS, PANEL_ORDER } from './panels';
@@ -20,7 +21,7 @@ import {
   type LayoutState,
   type PanelId
 } from './layout';
-import { closeWindow, maximize, minimize, onHostMessage, startDrag } from './bridge';
+import { closeWindow, maximize, minimize, onHostMessage, setWindowOpacity, startDrag } from './bridge';
 
 export function App(): React.JSX.Element {
   const { auth, loading } = useApp();
@@ -39,12 +40,12 @@ export function App(): React.JSX.Element {
 
   return (
     <PlayerProvider>
-      <Shell />
+      <DotifyShell />
     </PlayerProvider>
   );
 }
 
-function Shell(): React.JSX.Element {
+export function Shell(): React.JSX.Element {
   const { auth, settings, toast, refreshAuth, toasts, dismissToast } = useApp();
   const player = usePlayer();
   const [layout, setLayoutState] = useState<LayoutState>(() => loadLayout());
@@ -60,6 +61,10 @@ function Shell(): React.JSX.Element {
     const timer = window.setTimeout(() => saveLayout(layout), 450);
     return () => window.clearTimeout(timer);
   }, [layout]);
+
+  useEffect(() => {
+    setWindowOpacity(settings.windowOpacity);
+  }, [settings.windowOpacity]);
 
   useEffect(() => {
     const update = (): void => setWorkspaces(listWorkspaces());

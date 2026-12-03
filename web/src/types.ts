@@ -49,15 +49,18 @@ export interface AuthInfo {
 }
 
 export type BlurMode = 'off' | 'blur' | 'acrylic' | 'mica';
+export type ThemeName = 'paper' | 'glass' | 'frost' | 'noir';
 
 export interface Settings {
-  theme: 'dark' | 'light';
+  theme: ThemeName;
   accent: string;
   accentSecondary: string;
   windowOpacity: number;
   panelOpacity: number;
   blurMode: BlurMode;
   blurStrength: number;
+  glassSaturation: number;
+  texture: boolean;
   tintColor: string;
   fontFamily: string;
   fontSize: number;
