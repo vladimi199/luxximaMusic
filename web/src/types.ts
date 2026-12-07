@@ -81,6 +81,7 @@ export interface LibraryResponse {
   totalTracks: number;
   totalPlaylists: number;
   counts: { tracks: number; playlists: number; cached: number };
+  albums?: CatalogAlbum[];
 }
 
 export interface MixItem {
@@ -112,3 +113,29 @@ export interface CacheInfo {
 }
 
 export type { PanelId } from './layout';
+
+export interface AppMe {
+  user: { id: number; email: string; displayName: string; createdAt: string };
+  vkUserId?: number | null;
+}
+
+export interface CatalogAlbum {
+  id: string;
+  title: string;
+  artist?: string;
+  creator?: string;
+  year?: number | null;
+  cover?: string | null;
+  trackCount: number;
+}
+
+export interface CatalogHome {
+  albums: CatalogAlbum[];
+  tracks: Track[];
+}
+
+export interface CatalogAlbumDetail {
+  album: CatalogAlbum;
+  description?: string | null;
+  tracks: Track[];
+}

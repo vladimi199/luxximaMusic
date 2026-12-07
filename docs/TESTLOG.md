@@ -251,3 +251,57 @@ npm run e2e
   DPI через манифест, предупреждение относится к WinForms-части (трей).
 - `npm install` показывал предупреждение об ignored build script esbuild; сборка Vite
   при этом проходит.
+
+## v3 — аккаунты, каталог Internet Archive, VK по токену (2026-12-07)
+
+Изменения: локальные аккаунты в SQLite (`vkmusic.db`), бесплатный каталог
+Internet Archive Netlabels, обложки/альбомы/поиск, VK Музыка подключается
+отдельным токеном. VK Mix учитывает VK-лайки и локальные лайки.
+
+Проверки:
+
+```
+dotnet build VkMusic.sln -c Release
+    Предупреждений: 0
+    Ошибок: 0
+
+VkMusic.Core.Tests  Total: 62, Errors: 0, Failed: 0, Skipped: 0, Time: 1,081s
+VkMusic.Server.Tests Total: 6, Errors: 0, Failed: 0, Skipped: 0, Time: 2,179s
+```
+
+```
+cd web
+npx tsc --noEmit
+npm run build
+  dist/assets/index-q-y8I1u0.js   314.79 kB │ gzip: 93.62 kB
+  dist/assets/index-ksc88wm1.css   95.17 kB │ gzip: 16.60 kB
+
+npx playwright test
+  2 passed (31.2s)
+```
+
+Ручные проверки API (сервер `127.0.0.1:5106`, приложение-токен):
+
+- `GET /api/catalog/home?limit=4` — 8 альбомов и 24 трека Internet Archive.
+- `GET /api/catalog/albums/ird059` — 150 треков, поток отдаётся `206 audio/mpeg`.
+- `POST /api/app/register` + cookie — локальный аккаунт, `GET /api/app/me` возвращает пользователя.
+- `POST /api/app/likes/{key}` — лайк сохраняется и возвращается в `GET /api/app/likes`.
+- `POST /api/app/playlists` + `POST /api/app/playlists/{id}/tracks` — плейлист «Мои треки» с 1 треком.
+- `POST /api/auth/token` (VK) — подключение VK к локальному аккаунту, повторный `/api/mix` использует VK-лайки.
+
+Ограничение: Internet Archive отдаёт полные треки без ключей; первый запуск
+потока может занимать несколько секунд (8 МБ файл). VK-аудио по-прежнему
+зависит от прав токена (audio, offline).
+
+Итоговый прогон v3 после локальных плейлистов и правки disabled-кнопки:
+
+```
+npx playwright test
+  2 passed (53.9s)
+```
+
+Локальный плейлист: `+` в библиотеке → `POST /api/app/playlists/{id}/tracks` →
+карточка «Мои треки» → воспроизведение IA-трека (0:02 на скриншоте).
+UX-тест подменяет `/api/stream/**` локальным WAV, чтобы пауза/возобновление
+не зависели от скорости Internet Archive; реальный IA-поток проверяется
+API-тестом и ручным запуском (206, audio/mpeg).

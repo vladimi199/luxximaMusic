@@ -21,6 +21,7 @@ public sealed class DataPaths
     public string HistoryFile => Path.Combine(Root, "history.json");
     public string SessionFile => Path.Combine(Root, "session.dat");
     public string TokenFile => Path.Combine(Root, ".app-token");
+    public string DatabaseFile => Path.Combine(Root, "vkmusic.db");
 
     public static string ResolveRoot()
     {

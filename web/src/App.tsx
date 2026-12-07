@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApp, usePlayer, PlayerProvider } from './store';
 import { Icon } from './icons';
 import { cn } from './format';
-import { Login } from './Login';
+import { AccountGate } from './AccountGate';
 import { DotifyShell } from './DotifyShell';
 import { Dock } from './components/Dock';
 import { NowPlaying } from './components/NowPlaying';
@@ -24,7 +24,7 @@ import {
 import { closeWindow, maximize, minimize, onHostMessage, setWindowOpacity, startDrag } from './bridge';
 
 export function App(): React.JSX.Element {
-  const { auth, loading } = useApp();
+  const { me, loading } = useApp();
 
   if (loading) {
     return (
@@ -36,7 +36,7 @@ export function App(): React.JSX.Element {
     );
   }
 
-  if (!auth?.authenticated) return <Login />;
+  if (!me) return <AccountGate />;
 
   return (
     <PlayerProvider>

@@ -9,7 +9,7 @@ import {
   type ReactNode
 } from 'react';
 import { api, ApiError, streamUrl } from './api';
-import type { AuthInfo, LibraryResponse, Settings, Track } from './types';
+import type { AppMe, AuthInfo, CatalogHome, LibraryResponse, Settings, Track } from './types';
 
 interface Toast {
   id: number;
@@ -19,15 +19,22 @@ interface Toast {
 
 interface AppContextValue {
   auth: AuthInfo | null;
+  me: AppMe | null;
   loading: boolean;
   settings: Settings;
   fonts: string[];
   library: LibraryResponse | null;
+  catalog: CatalogHome | null;
+  likes: Set<string>;
   toasts: Toast[];
   refreshAuth: () => Promise<void>;
+  refreshMe: () => Promise<void>;
   refreshLibrary: () => Promise<void>;
+  refreshCatalog: () => Promise<void>;
+  toggleLike: (trackKey: string) => Promise<void>;
   setAuth: (auth: AuthInfo) => void;
   logout: () => Promise<void>;
+  logoutApp: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   toast: (message: string, kind?: Toast['kind']) => void;
   dismissToast: (id: number) => void;
@@ -80,10 +87,13 @@ export function applySettings(settings: Settings): void {
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [auth, setAuth] = useState<AuthInfo | null>(null);
+  const [me, setMe] = useState<AppMe | null>(null);
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [fonts, setFonts] = useState<string[]>(['Segoe UI Variable Display', 'Segoe UI']);
   const [library, setLibrary] = useState<LibraryResponse | null>(null);
+  const [catalog, setCatalog] = useState<CatalogHome | null>(null);
+  const [likes, setLikes] = useState<Set<string>>(new Set());
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastSeq = useRef(0);
 
@@ -109,14 +119,69 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     }
   }, []);
 
+  const refreshMe = useCallback(async () => {
+    try {
+      const info = await api.me();
+      if (!info.user) {
+        setMe(null);
+        setLikes(new Set());
+        return;
+      }
+      setMe(info);
+      try {
+        const liked = await api.likes();
+        setLikes(new Set(liked.keys));
+      } catch {
+        setLikes(new Set());
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) setMe(null);
+    }
+  }, []);
+
+  const refreshCatalog = useCallback(async () => {
+    try {
+      setCatalog(await api.catalogHome(12));
+    } catch {
+      setCatalog(null);
+    }
+  }, []);
+
   const refreshLibrary = useCallback(async () => {
     try {
-      const data = await api.library();
-      setLibrary(data);
+      if (auth?.authenticated) {
+        setLibrary(await api.library());
+        return;
+      }
+      const home = await api.catalogHome(24);
+      setCatalog(home);
+      setLibrary({
+        tracks: home.tracks,
+        playlists: [],
+        recommendations: home.tracks,
+        totalTracks: home.tracks.length,
+        totalPlaylists: 0,
+        counts: { tracks: home.tracks.length, playlists: 0, cached: 0 },
+        albums: home.albums
+      });
     } catch {
       setLibrary(null);
     }
-  }, []);
+  }, [auth?.authenticated]);
+
+  const toggleLike = useCallback(async (trackKey: string) => {
+    try {
+      const result = await api.toggleLike(trackKey);
+      setLikes((current) => {
+        const next = new Set(current);
+        if (result.liked) next.add(trackKey);
+        else next.delete(trackKey);
+        return next;
+      });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось сохранить лайк', 'error');
+    }
+  }, [toast]);
 
   useEffect(() => {
     void (async () => {
@@ -129,17 +194,28 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
       }
       if (fontsResult.status === 'fulfilled') setFonts(fontsResult.value.fonts);
       await refreshAuth();
+      await refreshMe();
+      await refreshCatalog();
       setLoading(false);
     })();
-  }, [refreshAuth]);
+  }, [refreshAuth, refreshMe, refreshCatalog]);
 
   useEffect(() => {
-    if (auth?.authenticated) void refreshLibrary();
-    else setLibrary(null);
-  }, [auth?.authenticated, refreshLibrary]);
+    void refreshLibrary();
+  }, [auth?.authenticated, me?.user.id, refreshLibrary]);
+
+  useEffect(() => {
+    if (!me) setLibrary(null);
+  }, [me]);
 
   const logout = useCallback(async () => {
     await api.logout();
+    setAuth({ authenticated: false, demo: false, audioAvailable: false, provider: 'demo' });
+  }, []);
+
+  const logoutApp = useCallback(async () => {
+    await api.appLogout();
+    setMe(null);
     setAuth({ authenticated: false, demo: false, audioAvailable: false, provider: 'demo' });
     setLibrary(null);
   }, []);
@@ -165,20 +241,27 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   const value = useMemo<AppContextValue>(
     () => ({
       auth,
+      me,
       loading,
       settings,
       fonts,
       library,
+      catalog,
+      likes,
       toasts,
       refreshAuth,
+      refreshMe,
       refreshLibrary,
+      refreshCatalog,
+      toggleLike,
       setAuth,
       logout,
+      logoutApp,
       updateSettings,
       toast,
       dismissToast
     }),
-    [auth, loading, settings, fonts, library, toasts, refreshAuth, refreshLibrary, logout, updateSettings, toast, dismissToast]
+    [auth, me, loading, settings, fonts, library, catalog, likes, toasts, refreshAuth, refreshMe, refreshLibrary, refreshCatalog, toggleLike, logout, logoutApp, updateSettings, toast, dismissToast]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
@@ -230,8 +313,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): React.JSX
   const audio = useCallback((): HTMLAudioElement => {
     if (!audioRef.current) {
       const element = new Audio();
-      element.preload = 'metadata';
-      element.crossOrigin = 'anonymous';
+      element.preload = 'auto';
       element.volume = Number(localStorage.getItem('vkm.volume') ?? 0.8);
       audioRef.current = element;
     }

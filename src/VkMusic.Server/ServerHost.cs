@@ -61,10 +61,10 @@ public static class ServerHost
 
         app.Use(async (ctx, next) =>
         {
+            var state = ctx.RequestServices.GetRequiredService<AppState>();
             if (ctx.Request.Path.StartsWithSegments("/api") &&
                 !ctx.Request.Path.StartsWithSegments("/api/health"))
             {
-                var state = ctx.RequestServices.GetRequiredService<AppState>();
                 var provided = ctx.Request.Headers["X-VKM-Token"].FirstOrDefault() ??
                                ctx.Request.Cookies[SessionCookie];
                 if (!string.Equals(provided, state.AppToken, StringComparison.Ordinal))
@@ -74,6 +74,10 @@ public static class ServerHost
                     return;
                 }
             }
+
+            var userToken = ctx.Request.Cookies[AccountEndpoints.UserCookie];
+            var user = state.Accounts.ResolveSession(userToken);
+            if (user is not null) ctx.Items["app_user"] = user;
 
             await next();
         });
@@ -97,6 +101,7 @@ public static class ServerHost
         });
 
         app.MapVkMusicApi();
+        app.MapAccountApi();
 
         app.MapFallback((HttpContext ctx) =>
         {

@@ -9,9 +9,9 @@ import { SettingsPanel } from './panels/Settings';
 import { Dock } from './components/Dock';
 import { loadLayout, saveLayout, type LayoutState } from './layout';
 import { closeWindow, maximize, minimize, onHostMessage, startDrag } from './bridge';
-import type { MixItem, Playlist, Track } from './types';
+import type { CatalogAlbumDetail, MixItem, Playlist, Track } from './types';
 
-type View = 'home' | 'search' | 'library' | 'playlists' | 'mix' | 'player' | 'dock' | 'settings';
+type View = 'home' | 'search' | 'library' | 'playlists' | 'mix' | 'player' | 'album' | 'dock' | 'settings';
 
 const NAV: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: 'home', label: 'Главная', icon: 'music' },
@@ -44,7 +44,7 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 }
 
 export function DotifyShell(): React.JSX.Element {
-  const { auth, library, settings, refreshAuth, toast } = useApp();
+  const { auth, library, catalog, settings, refreshAuth, toast, toggleLike } = useApp();
   const player = usePlayer();
   const [view, setView] = useState<View>('home');
   const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
@@ -52,6 +52,7 @@ export function DotifyShell(): React.JSX.Element {
   const [layout, setLayout] = useState<LayoutState>(() => loadLayout());
   const [mix, setMix] = useState<MixItem[]>([]);
   const [mixLoading, setMixLoading] = useState(false);
+  const [album, setAlbum] = useState<CatalogAlbumDetail | null>(null);
 
   const art = player.current?.photo
     ?? playlist?.photo
@@ -59,13 +60,23 @@ export function DotifyShell(): React.JSX.Element {
     ?? null;
 
   useEffect(() => {
-    if (!library) return;
+    if (!library && !catalog) return;
     let alive = true;
     api.mix(16, settings.novelty)
       .then((result) => { if (alive) setMix(result.queue); })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, [library, settings.novelty]);
+  }, [library, catalog, settings.novelty]);
+
+  const openAlbum = useCallback(async (id: string) => {
+    setView('album');
+    setAlbum(null);
+    try {
+      setAlbum(await api.catalogAlbum(id));
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось открыть альбом', 'error');
+    }
+  }, [toast]);
 
   useEffect(() => {
     if (!selectedPlaylist) { setPlaylist(null); return; }
@@ -116,6 +127,20 @@ export function DotifyShell(): React.JSX.Element {
     setSelectedPlaylist(key);
     setView('playlists');
   }, []);
+
+  const addToLocal = useCallback(async (track: Track) => {
+    try {
+      let list = (await api.appPlaylists()).playlists;
+      if (list.length === 0) {
+        await api.appCreatePlaylist('Мои треки');
+        list = (await api.appPlaylists()).playlists;
+      }
+      await api.appAddToPlaylist(list[0].id, track.key);
+      toast(`Добавлено в «${list[0].title}»`, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось добавить трек', 'error');
+    }
+  }, [toast]);
 
   const play = useCallback((tracks: Track[], index = 0, label = 'Моя музыка') => {
     player.playQueue(tracks, index, label);
@@ -196,6 +221,7 @@ export function DotifyShell(): React.JSX.Element {
               onOpenPlaylist={openPlaylist}
               onOpenMix={() => setView('mix')}
               onOpenLibrary={() => setView('library')}
+              onOpenAlbum={(id) => void openAlbum(id)}
             />
           )}
 
@@ -203,7 +229,8 @@ export function DotifyShell(): React.JSX.Element {
             <LibraryView
               onPlay={play}
               onOpenPlaylist={openPlaylist}
-              onLike={(track) => void api.playEvent(track.key, 'like')}
+              onLike={(track) => void toggleLike(track.key)}
+              onAdd={(track) => void addToLocal(track)}
             />
           )}
 
@@ -218,6 +245,10 @@ export function DotifyShell(): React.JSX.Element {
             ) : (
               <PlaylistsView onOpen={openPlaylist} />
             )
+          )}
+
+          {view === 'album' && (
+            <AlbumView album={album} loading={!album} onBack={() => setView('home')} onPlay={play} />
           )}
 
           {view === 'search' && <SearchView onPlay={play} />}
@@ -244,6 +275,7 @@ export function DotifyShell(): React.JSX.Element {
           {view === 'settings' && (
             <div className="dotify-embed">
               <h1 className="dotify-embed-title">Настройки</h1>
+              <VkConnect />
               <SettingsPanel layout={layout} setLayout={setLayout} />
             </div>
           )}
@@ -260,25 +292,29 @@ function HomeView({
   onPlay,
   onOpenPlaylist,
   onOpenMix,
-  onOpenLibrary
+  onOpenLibrary,
+  onOpenAlbum
 }: {
   mix: MixItem[];
   onPlay: (tracks: Track[], index?: number, label?: string) => void;
   onOpenPlaylist: (key: string) => void;
   onOpenMix: () => void;
   onOpenLibrary: () => void;
+  onOpenAlbum: (id: string) => void;
 }): React.JSX.Element {
-  const { library, auth } = useApp();
+  const { library, auth, catalog, me } = useApp();
+  const baseTracks = library?.tracks?.length ? library.tracks : catalog?.tracks ?? [];
   const tracks = mix.map((item) => item.track);
-  const hero = tracks[0] ?? library?.tracks[0] ?? null;
-  const picks = tracks.slice(0, 6);
-  const fresh = (library?.tracks ?? []).slice(0, 6);
+  const hero = tracks[0] ?? baseTracks[0] ?? null;
+  const picks = tracks.length ? tracks.slice(0, 6) : baseTracks.slice(0, 6);
+  const fresh = baseTracks.slice(0, 6);
   const playlists = (library?.playlists ?? []).slice(0, 6);
+  const albums = library?.albums ?? catalog?.albums ?? [];
 
   return (
     <div className="home-view">
       <div className="home-intro">
-        <p className="home-greeting">{greeting()}, {auth?.user?.firstName ?? 'слушатель'}</p>
+        <p className="home-greeting">{greeting()}, {me?.user?.displayName ?? auth?.user?.firstName ?? 'слушатель'}</p>
         <h2>Звуки для вашего дня</h2>
         <p className="home-sub">Микс под ваш вкус, любимые плейлисты и новинки из VK Музыки.</p>
       </div>
@@ -329,6 +365,27 @@ function HomeView({
         </div>
       </section>
 
+
+      {albums.length > 0 && (
+        <section className="home-section">
+          <div className="home-section-head">
+            <h3>Новые альбомы</h3>
+            <span className="text-link">Internet Archive</span>
+          </div>
+          <div className="album-grid">
+            {albums.slice(0, 8).map((item) => (
+              <button key={item.id} type="button" className="album-card" onClick={() => onOpenAlbum(item.id)}>
+                <span className="album-cover" style={item.cover ? { backgroundImage: `url("${item.cover}")` } : undefined}>
+                  {!item.cover && <Icon.disc size={34} />}
+                </span>
+                <strong title={item.title}>{item.title}</strong>
+                <span>{item.creator ?? item.artist ?? 'Internet Archive'}{item.year ? ` · ${item.year}` : ''}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="home-section">
         <div className="home-section-head">
           <h3>Недавно в библиотеке</h3>
@@ -376,6 +433,104 @@ function HomeView({
   );
 }
 
+
+function VkConnect(): React.JSX.Element {
+  const { auth, me, refreshAuth, refreshMe, refreshLibrary, logoutApp, toast } = useApp();
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const connect = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      await api.token(token.trim());
+      await refreshAuth();
+      await refreshMe();
+      await refreshLibrary();
+      setToken('');
+      toast('VK Музыка подключена: микс учитывает ваши лайки', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось подключить VK', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disconnect = async (): Promise<void> => {
+    setBusy(true);
+    try {
+      await api.logout();
+      await refreshAuth();
+      await refreshLibrary();
+      toast('VK отключена, каталог остаётся доступным', 'info');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+    <section className="vk-connect">
+      <div>
+        <span className="dotify-kicker">VK Музыка</span>
+        <h2>{auth?.authenticated ? 'Подключено' : 'Подключить по токену'}</h2>
+        <p>
+          {auth?.authenticated
+            ? `${auth.demo ? 'Демо-аккаунт VK' : auth.user?.fullName ?? 'VK'} · лайки и плейлисты попадают в VK Mix`
+            : 'Необязательно. Без VK работают каталог, аккаунт, лайки и локальные плейлисты.'}
+        </p>
+      </div>
+      {auth?.authenticated ? (
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => void disconnect()}>Отключить VK</button>
+      ) : (
+        <div className="vk-connect-form">
+          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="access_token с правами audio, offline" type="password" />
+          <button type="button" className="btn primary" disabled={busy || token.trim().length < 20} onClick={() => void connect()}>
+            {busy ? 'Проверяем…' : 'Подключить'}
+          </button>
+        </div>
+      )}
+    </section>
+    {me && (
+      <button type="button" className="text-link account-logout" onClick={() => void logoutApp()}>
+        Выйти из аккаунта {me.user.displayName}
+      </button>
+    )}
+    </>
+  );
+}
+
+
+function AlbumView({ album, loading, onBack, onPlay }: {
+  album: CatalogAlbumDetail | null;
+  loading: boolean;
+  onBack: () => void;
+  onPlay: (tracks: Track[], index?: number, label?: string) => void;
+}): React.JSX.Element {
+  const tracks = album?.tracks ?? [];
+  const { likes, toggleLike } = useApp();
+  return (
+    <div className="view-stack">
+      <button type="button" className="text-link back-link" onClick={onBack}><Icon.prev size={14} /> На главную</button>
+      {loading ? <div className="dotify-skeleton tall" /> : album ? (
+        <>
+          <div className="playlist-hero">
+            <span className="album-cover hero-cover" style={album.album.cover ? { backgroundImage: `url("${album.album.cover}")` } : undefined}>
+              {!album.album.cover && <Icon.disc size={54} />}
+            </span>
+            <div>
+              <span className="dotify-kicker">Альбом · Internet Archive</span>
+              <h2>{album.album.title}</h2>
+              <p>{album.album.creator ?? album.album.artist}{album.album.year ? ` · ${album.album.year}` : ''} · {tracks.length} треков</p>
+              <button type="button" className="btn primary" disabled={tracks.length === 0} onClick={() => onPlay(tracks, 0, album.album.title)}><Icon.play size={16} /> Слушать</button>
+            </div>
+          </div>
+          <TrackList tracks={tracks} onPlay={(_, index) => onPlay(tracks, index, album.album.title)} onLike={(t) => void toggleLike(t.key)} likedKeys={likes} emptyText="В альбоме нет треков" />
+        </>
+      ) : <div className="empty-state">Альбом не загрузился</div>}
+    </div>
+  );
+}
+
 function TrackCard({ track, label, onClick }: { track: Track; label: string; onClick: () => void }): React.JSX.Element {
   return (
     <button type="button" className="track-card" onClick={onClick}>
@@ -401,16 +556,18 @@ function PlaylistArt({ playlist }: { playlist: Playlist }): React.JSX.Element {
 function LibraryView({
   onPlay,
   onOpenPlaylist,
-  onLike
+  onLike,
+  onAdd
 }: {
   onPlay: (tracks: Track[], index?: number, label?: string) => void;
   onOpenPlaylist: (key: string) => void;
   onLike: (track: Track) => void;
+  onAdd: (track: Track) => void;
 }): React.JSX.Element {
-  const { library } = useApp();
+  const { library, likes, catalog } = useApp();
   const player = usePlayer();
   const [tab, setTab] = useState<'all' | 'tracks' | 'playlists' | 'albums' | 'artists'>('all');
-  const tracks = library?.tracks ?? [];
+  const tracks = library?.tracks?.length ? library.tracks : catalog?.tracks ?? [];
   const albums = useMemo(
     () => [...groupBy(tracks, (t) => t.album || 'Синглы').entries()],
     [tracks]
@@ -457,6 +614,8 @@ function LibraryView({
               playing={player.playing}
               onPlay={(_, index) => onPlay(tracks, index, 'Моя музыка')}
               onLike={onLike}
+              onAdd={onAdd}
+              likedKeys={likes}
             />
           </section>
 
@@ -511,6 +670,8 @@ function LibraryView({
           playing={player.playing}
           onPlay={(_, index) => onPlay(tracks, index, 'Моя музыка')}
           onLike={onLike}
+          onAdd={onAdd}
+          likedKeys={likes}
           emptyText="В библиотеке пока нет треков"
         />
       )}
@@ -563,8 +724,41 @@ function LibraryView({
 }
 
 function PlaylistsView({ onOpen }: { onOpen: (key: string) => void }): React.JSX.Element {
-  const { library, refreshLibrary, toast } = useApp();
+  const { library, catalog, refreshLibrary, toast } = useApp();
+  const { playQueue } = usePlayer();
   const playlists = library?.playlists ?? [];
+  const [local, setLocal] = useState<{ id: number; key: string; title: string; count: number; tracks: string[] }[]>([]);
+  const [title, setTitle] = useState('');
+
+  const loadLocal = useCallback(async () => {
+    try { setLocal((await api.appPlaylists()).playlists); } catch { setLocal([]); }
+  }, []);
+
+  useEffect(() => { void loadLocal(); }, [loadLocal]);
+
+  const playLocal = (item: { title: string; tracks: string[] }): void => {
+    const pool = [...(library?.tracks ?? []), ...(catalog?.tracks ?? [])];
+    const byKey = new Map(pool.map((track) => [track.key, track]));
+    const tracks = item.tracks.map((key) => byKey.get(key)).filter((track): track is Track => Boolean(track));
+    if (tracks.length === 0) {
+      toast('В плейлисте пока нет треков', 'info');
+      return;
+    }
+    playQueue(tracks, 0, item.title);
+  };
+
+  const create = async (): Promise<void> => {
+    const name = title.trim();
+    if (!name) return;
+    try {
+      await api.appCreatePlaylist(name);
+      setTitle('');
+      await loadLocal();
+      toast('Плейлист создан', 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось создать плейлист', 'error');
+    }
+  };
   return (
     <div className="view-stack">
       <div className="view-head playlists-head">
@@ -579,6 +773,25 @@ function PlaylistsView({ onOpen }: { onOpen: (key: string) => void }): React.JSX
         >
           <Icon.refresh size={14} /> Обновить
         </button>
+      </div>
+      <div className="local-playlist-head">
+        <h3>Мои плейлисты</h3>
+        <div className="local-playlist-create">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Название плейлиста" onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
+          <button type="button" className="btn ghost" onClick={() => void create()}>Создать</button>
+        </div>
+      </div>
+      <div className="playlist-grid">
+        {local.map((item) => (
+          <button key={item.key} type="button" className="playlist-card dotify-playlist" onClick={() => playLocal(item)}>
+            <span className="playlist-art"><span className="playlist-initial">{item.title[0]?.toUpperCase() ?? '♫'}</span></span>
+            <div className="playlist-card-body">
+              <strong>{item.title}</strong>
+              <span>{item.tracks.length} треков · локальный</span>
+            </div>
+          </button>
+        ))}
+        {local.length === 0 && <p className="muted small">Пока нет локальных плейлистов. Добавляйте треки кнопкой «+» в библиотеке.</p>}
       </div>
       <div className="playlist-grid">
         {playlists.map((item) => (
@@ -646,7 +859,7 @@ function PlaylistView({
 }
 
 function SearchView({ onPlay }: { onPlay: (tracks: Track[], index?: number, label?: string) => void }): React.JSX.Element {
-  const { toast } = useApp();
+  const { toast, auth, likes } = useApp();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Track[]>([]);
   const [loading, setLoading] = useState(false);
@@ -657,7 +870,7 @@ function SearchView({ onPlay }: { onPlay: (tracks: Track[], index?: number, labe
     let alive = true;
     setLoading(true);
     const timer = window.setTimeout(() => {
-      api.search(clean, 0, 60)
+      (auth?.authenticated ? api.search(clean, 0, 60) : api.catalogSearch(clean, 60))
         .then((data) => { if (alive) setResults(data.tracks); })
         .catch((error: unknown) => {
           if (alive) toast(error instanceof Error ? error.message : 'Поиск не удался', 'error');
@@ -665,13 +878,13 @@ function SearchView({ onPlay }: { onPlay: (tracks: Track[], index?: number, labe
         .finally(() => { if (alive) setLoading(false); });
     }, 320);
     return () => { alive = false; window.clearTimeout(timer); };
-  }, [query, toast]);
+  }, [query, toast, auth?.authenticated]);
 
   return (
     <div className="view-stack">
       <div className="view-head">
         <h2>Поиск</h2>
-        <p>Треки, артисты и альбомы из VK Музыки</p>
+        <p>Треки и альбомы из каталога Internet Archive и VK Музыки</p>
       </div>
       <div className="dotify-search">
         <Icon.search size={18} />
@@ -688,6 +901,7 @@ function SearchView({ onPlay }: { onPlay: (tracks: Track[], index?: number, labe
         <TrackList
           tracks={results}
           onPlay={(_, index) => onPlay(results, index, `Поиск: ${query.trim()}`)}
+          likedKeys={likes}
           emptyText={loading ? 'Ищем…' : 'Ничего не нашлось'}
         />
       ) : (

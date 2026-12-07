@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using VkMusic.Core;
+using VkMusic.Core.Accounts;
+using VkMusic.Core.Catalog;
 using VkMusic.Core.Demo;
 using VkMusic.Core.Mix;
 using VkMusic.Core.Models;
@@ -31,9 +33,10 @@ public static class ApiEndpoints
 
         api.MapGet("/auth/status", (AppState s) => Results.Ok(s.Info));
 
-        api.MapPost("/auth/demo", (AppState s) =>
+        api.MapPost("/auth/demo", (HttpContext ctx, AppState s) =>
         {
             s.SetSession(s.Auth.CreateDemoSession());
+            LinkVk(ctx, s);
             return Results.Ok(s.Info);
         });
 
@@ -68,7 +71,7 @@ public static class ApiEndpoints
             }
         });
 
-        api.MapPost("/auth/token", async (TokenRequest body, AppState s, CancellationToken ct) =>
+        api.MapPost("/auth/token", async (TokenRequest body, HttpContext ctx, AppState s, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(body.Token)) return Bad("Вставьте access_token.");
             try
@@ -85,6 +88,7 @@ public static class ApiEndpoints
                 }
 
                 s.SetSession(session);
+                LinkVk(ctx, s);
                 return Results.Ok(s.Info);
             }
             catch (VkApiException ex)
@@ -249,19 +253,31 @@ public static class ApiEndpoints
             }
         });
 
-        api.MapGet("/mix/queue", async (AppState s, int? count, double? novelty, int? seed, CancellationToken ct) =>
+        api.MapGet("/mix/queue", async (HttpContext ctx, AppState s, int? count, double? novelty, int? seed, CancellationToken ct) =>
         {
             var session = s.Session;
-            if (session is null) return Unauthorized("Сначала войдите в аккаунт.");
-
             List<Track> candidates;
-            try
+            if (session is null)
             {
-                candidates = await LoadCandidatesAsync(s, session, ct);
+                try
+                {
+                    candidates = (await s.Ia.GetHomeAsync(8, ct)).Tracks.ToList();
+                }
+                catch (HttpRequestException ex)
+                {
+                    return Bad("Каталог Internet Archive сейчас недоступен: " + ex.Message);
+                }
             }
-            catch (VkApiException ex)
+            else
             {
-                return VkError(ex);
+                try
+                {
+                    candidates = await LoadCandidatesAsync(s, session, ct);
+                }
+                catch (VkApiException ex)
+                {
+                    return VkError(ex);
+                }
             }
 
             var options = new MixOptions
@@ -272,8 +288,10 @@ public static class ApiEndpoints
             };
 
             var stats = s.History.BuildStats();
-            var liked = stats.Where(kv => kv.Value.Likes > 0).Select(kv => kv.Key).ToList();
-            options = options with { LikedKeys = liked };
+            var liked = stats.Where(kv => kv.Value.Likes > 0).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
+            if (ctx.Items["app_user"] is AppUser user)
+                liked.UnionWith(s.Accounts.GetLikes(user.Id));
+            options = options with { LikedKeys = liked.ToList() };
 
             var queue = s.Mix.BuildQueue(candidates, s.History.Events, options);
             return Results.Ok(new
@@ -303,8 +321,14 @@ public static class ApiEndpoints
 
         api.MapGet("/history", (AppState s) => Results.Ok(new { events = s.History.Recent(100) }));
 
-        api.MapGet("/stream/{key}", async (string key, AppState s, CancellationToken ct) =>
+        api.MapGet("/stream/{key}", async (string key, HttpContext ctx, AppState s, CancellationToken ct) =>
         {
+            if (InternetArchiveCatalog.TryParseTrackKey(key, out var iaItem, out var iaFile))
+            {
+                await ProxyIaAsync(ctx, s, iaItem, iaFile, ct);
+                return Results.Empty;
+            }
+
             var session = s.Session;
             if (session is null) return Unauthorized("Сначала войдите в аккаунт.");
 
@@ -499,6 +523,39 @@ public static class ApiEndpoints
         if (parts.Length == 2 && long.TryParse(parts[0], out var owner) && long.TryParse(parts[1], out var id))
             return (owner, id);
         return (fallbackOwner, long.TryParse(key, out var plain) ? plain : 0);
+    }
+
+    private static void LinkVk(HttpContext ctx, AppState s)
+    {
+        if (ctx.Items["app_user"] is not AppUser user || s.Session is null) return;
+        s.Accounts.LinkVk(user.Id, s.Session.UserId, s.Session.User.FullName);
+    }
+
+    private static async Task ProxyIaAsync(HttpContext ctx, AppState s, string itemId, string fileName, CancellationToken ct)
+    {
+        var url = $"https://archive.org/download/{Uri.EscapeDataString(itemId)}/{Uri.EscapeDataString(fileName)}";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (ctx.Request.Headers.TryGetValue("Range", out var range))
+            request.Headers.TryAddWithoutValidation("Range", range.ToString());
+        request.Headers.TryAddWithoutValidation("User-Agent", "VKMusicDesktop/1.0 (Internet Archive stream)");
+
+        using var response = await s.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            ctx.Response.StatusCode = (int)response.StatusCode;
+            await ctx.Response.WriteAsJsonAsync(new { error = new { code = "catalog_stream", message = "Internet Archive не отдал аудио." } });
+            return;
+        }
+
+        ctx.Response.StatusCode = (int)response.StatusCode;
+        foreach (var header in new[] { "Content-Type", "Content-Length", "Content-Range", "Accept-Ranges" })
+        {
+            if (response.Headers.TryGetValues(header, out var values) || response.Content.Headers.TryGetValues(header, out values))
+                ctx.Response.Headers[header] = values.ToArray();
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        await stream.CopyToAsync(ctx.Response.Body, ct);
     }
 
     private static object AuthStep(AuthResult result) => new

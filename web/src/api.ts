@@ -1,6 +1,10 @@
 import type {
+  AppMe,
   AuthInfo,
   CacheInfo,
+  CatalogAlbum,
+  CatalogAlbumDetail,
+  CatalogHome,
   LibraryResponse,
   MixResponse,
   Playlist,
@@ -126,7 +130,37 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(layout)
     }),
-  fonts: () => request<{ fonts: string[] }>('/api/fonts')
+  fonts: () => request<{ fonts: string[] }>('/api/fonts'),
+  me: () => request<AppMe>('/api/app/me'),
+  appRegister: (email: string, password: string, displayName: string) =>
+    request<AppMe>('/api/app/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, displayName })
+    }),
+  appLogin: (email: string, password: string) =>
+    request<AppMe>('/api/app/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  appDemo: () => request<AppMe>('/api/app/demo', { method: 'POST' }),
+  appLogout: () => request<{ ok: boolean }>('/api/app/logout', { method: 'POST' }),
+  likes: () => request<{ keys: string[] }>('/api/app/likes'),
+  toggleLike: (trackKey: string) =>
+    request<{ liked: boolean }>(`/api/app/likes/${encodeURIComponent(trackKey)}`, { method: 'POST' }),
+  appPlaylists: () => request<{ playlists: { id: number; key: string; title: string; count: number; tracks: string[] }[] }>('/api/app/playlists'),
+  appCreatePlaylist: (title: string) =>
+    request<{ id: number; key: string; title: string; count: number }>('/api/app/playlists', {
+      method: 'POST',
+      body: JSON.stringify({ title })
+    }),
+  appAddToPlaylist: (id: number, key: string) =>
+    request<{ ok: boolean }>(`/api/app/playlists/${id}/tracks`, {
+      method: 'POST',
+      body: JSON.stringify({ key })
+    }),
+  catalogHome: (limit = 12) => request<CatalogHome>(`/api/catalog/home${qs({ limit })}`),
+  catalogAlbum: (id: string) => request<CatalogAlbumDetail>(`/api/catalog/albums/${encodeURIComponent(id)}`),
+  catalogSearch: (query: string, limit = 20) =>
+    request<{ query: string; albums: CatalogAlbum[]; tracks: Track[] }>(
+      `/api/catalog/search${qs({ q: query, limit })}`
+    )
 };
 
 export const streamUrl = (key: string): string => `/api/stream/${encodeURIComponent(key)}`;

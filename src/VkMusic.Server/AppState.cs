@@ -1,5 +1,7 @@
 using System.Net;
+using VkMusic.Core.Accounts;
 using VkMusic.Core.Auth;
+using VkMusic.Core.Catalog;
 using VkMusic.Core.Demo;
 using VkMusic.Core.Mix;
 using VkMusic.Core.Models;
@@ -37,6 +39,8 @@ public sealed class AppState
         };
         Auth = new VkAuthService(Http, Options);
         Mix = new MixEngine();
+        Accounts = new AccountStore(Paths.DatabaseFile);
+        Ia = new InternetArchiveCatalog(Http);
         _session = Vault.Load();
         if (_session is not null && _session.IsDemo) _session = null;
     }
@@ -53,6 +57,8 @@ public sealed class AppState
     public HttpClient Http { get; }
     public VkAuthService Auth { get; }
     public MixEngine Mix { get; }
+    public AccountStore Accounts { get; }
+    public InternetArchiveCatalog Ia { get; }
     public List<Playlist> DemoPlaylists { get; } = DemoCatalog.CreatePlaylists();
 
     public AuthSession? Session
