@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { cn, formatTime, plural } from './format';
 import { useApp, usePlayer } from './store';
 import { TrackList, Cover } from './components/TrackList';
+import { DotMotionCanvas } from './components/DotMotionCanvas';
 import { NowPlaying } from './components/NowPlaying';
 import { ProfileView } from './panels/Profile';
 import { VkProfileView } from './panels/VkProfile';
@@ -196,8 +197,13 @@ export function DotifyShell(): React.JSX.Element {
       <header
         className="dotify-nav"
         onMouseDown={(event) => {
+          if (event.button !== 0) return;
           if ((event.target as HTMLElement).closest('button, input, a, select')) return;
           startDrag();
+        }}
+        onDoubleClick={(event) => {
+          if ((event.target as HTMLElement).closest('button, input, a, select')) return;
+          maximize();
         }}
       >
         <div className="nav-brand">
@@ -227,9 +233,6 @@ export function DotifyShell(): React.JSX.Element {
           })}
         </nav>
         <div className="nav-right">
-          <button type="button" className="nav-search" onClick={() => setView('search')} aria-label="Поиск">
-            <Icon.search size={16} />
-          </button>
           <button
             type="button"
             className={cn('dotify-status', view === 'vk' && 'active')}
@@ -368,10 +371,15 @@ function HomeView({
 
   return (
     <div className="home-view">
-      <div className="home-intro">
-        <p className="home-greeting">{greeting()}, {me?.user?.displayName ?? auth?.user?.firstName ?? 'слушатель'}</p>
-        <h2>Звуки для вашего дня</h2>
-        <p className="home-sub">Микс под ваш вкус, любимые плейлисты и новинки из VK Музыки.</p>
+      <div className="home-intro-row">
+        <div className="home-intro">
+          <p className="home-greeting">{greeting()}, {me?.user?.displayName ?? auth?.user?.firstName ?? 'слушатель'}</p>
+          <h2>Звуки для вашего дня</h2>
+          <p className="home-sub">Микс под ваш вкус, любимые плейлисты и новинки из VK Музыки.</p>
+        </div>
+        <div className="home-motion-wrap">
+          <DotMotionCanvas />
+        </div>
       </div>
 
       <div className="home-hero" onClick={hero ? () => onPlay(tracks, 0, 'VK Mix') : onOpenMix}>
