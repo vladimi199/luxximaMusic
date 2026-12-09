@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+const TOKEN = 'e2e-token';
+
+test('профиль приложения, VK-профиль и настройки матового стекла (от 20%)', async ({ page }) => {
+  await page.goto(`/?k=${TOKEN}`);
+
+  await expect(page.locator('.account-gate')).toBeVisible();
+  await page.getByRole('button', { name: /Попробовать демо/ }).click();
+  await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
+
+  // 1. Страница профиля приложения
+  await page.locator('.nav-btn', { hasText: 'Профиль' }).click();
+  await expect(page.locator('.profile-view')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.profile-hero')).toContainText('Демо');
+  await expect(page.locator('.profile-stats')).toBeVisible();
+  await expect(page.locator('.profile-stat-card')).toHaveCount(4);
+
+  // 2. Переход в отдельную страницу VK-профиля
+  await page.getByRole('button', { name: 'VK', exact: true }).click();
+  await expect(page.locator('.vk-profile-view')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.vk-profile-card')).toBeVisible();
+  await expect(page.locator('.vk-profile-view input[placeholder*="access_token"]')).toBeVisible();
+
+  // 3. Настройки прозрачности окна (минимум 20%) и матового стекла
+  await page.locator('.nav-btn', { hasText: 'Настройки' }).click();
+  const opacitySlider = page.locator('input[data-setting="windowOpacity"]');
+  await expect(opacitySlider).toBeVisible();
+  await expect(opacitySlider).toHaveAttribute('min', '0.2');
+
+  await opacitySlider.fill('0.35');
+  await opacitySlider.dispatchEvent('input');
+  await opacitySlider.dispatchEvent('change');
+
+  await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
+
+  // Перезагрузка подтверждает сохранение настроек
+  await page.reload();
+  await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
+
+  // 4. Загрузка пользовательского GIF-фона, регулировка прозрачности и размытия, сброс
+  await page.locator('.nav-btn', { hasText: 'Настройки' }).click();
+  const fileInput = page.locator('input[data-setting="backgroundFile"]');
+  await fileInput.setInputFiles({
+    name: 'bg.gif',
+    mimeType: 'image/gif',
+    buffer: Buffer.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00])
+  });
+
+  await expect(page.locator('.dotify-custom-bg img')).toBeVisible({ timeout: 10_000 });
+
+  const bgOpacity = page.locator('input[data-setting="backgroundOpacity"]');
+  await bgOpacity.fill('0.45');
+  await bgOpacity.dispatchEvent('input');
+  await bgOpacity.dispatchEvent('change');
+  await expect(page.locator('html')).toHaveCSS('--bg-media-opacity', '0.45');
+
+  const bgBlur = page.locator('input[data-setting="backgroundBlur"]');
+  await bgBlur.fill('14');
+  await bgBlur.dispatchEvent('input');
+  await bgBlur.dispatchEvent('change');
+  await expect(page.locator('html')).toHaveCSS('--bg-media-blur', '14px');
+
+  await page.locator('button[data-action="clearBackground"]').click();
+  await expect(page.locator('.dotify-custom-bg')).toHaveCount(0);
+});

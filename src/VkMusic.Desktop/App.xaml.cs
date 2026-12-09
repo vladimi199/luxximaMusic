@@ -65,7 +65,7 @@ public partial class App : System.Windows.Application
         await _server.StartAsync();
 
         var address = ResolveAddress(_server);
-        _window = new MainWindow(address, state.AppToken);
+        _window = new MainWindow(address, state.AppToken, settings);
         this.MainWindow = _window;
         _window.Show();
 

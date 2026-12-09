@@ -9,6 +9,7 @@ import {
   type ReactNode
 } from 'react';
 import { api, ApiError, streamUrl } from './api';
+import { setAlwaysOnTop, setWindowAppearance } from './bridge';
 import type { AppMe, AuthInfo, CatalogHome, LibraryResponse, Settings, Track } from './types';
 
 interface Toast {
@@ -36,6 +37,8 @@ interface AppContextValue {
   logout: () => Promise<void>;
   logoutApp: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  uploadBackground: (file: File) => Promise<void>;
+  clearBackground: () => Promise<void>;
   toast: (message: string, kind?: Toast['kind']) => void;
   dismissToast: (id: number) => void;
 }
@@ -46,7 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'glass',
   accent: '#9be56a',
   accentSecondary: '#4ade80',
-  windowOpacity: 1,
+  windowOpacity: 0.72,
   panelOpacity: 0.52,
   blurMode: 'acrylic',
   blurStrength: 28,
@@ -62,17 +65,30 @@ export const DEFAULT_SETTINGS: Settings = {
   cacheLimitMb: 2048,
   startMinimized: false,
   alwaysOnTop: false,
-  language: 'ru'
+  language: 'ru',
+  backgroundFileName: null,
+  backgroundKind: 'none',
+  backgroundOpacity: 0.65,
+  backgroundBlur: 6
 };
 
 export function applySettings(settings: Settings): void {
   const root = document.documentElement;
+  const safeWindowOpacity = Math.min(1, Math.max(0.2, settings.windowOpacity ?? 0.72));
+  const safePanelOpacity = Math.min(1, Math.max(0.12, settings.panelOpacity ?? 0.52));
+  const safeBlur = Math.min(60, Math.max(0, settings.blurStrength ?? 28));
+  const safeSat = Math.min(2, Math.max(1, settings.glassSaturation ?? 1.45));
+  const safeBgOpacity = Math.min(1, Math.max(0, settings.backgroundOpacity ?? 0.65));
+  const safeBgBlur = Math.min(40, Math.max(0, settings.backgroundBlur ?? 6));
+
   root.style.setProperty('--accent', settings.accent);
   root.style.setProperty('--accent-2', settings.accentSecondary);
-  root.style.setProperty('--window-opacity', String(settings.windowOpacity));
-  root.style.setProperty('--panel-opacity', String(settings.panelOpacity));
-  root.style.setProperty('--blur', `${settings.blurStrength}px`);
-  root.style.setProperty('--glass-sat', String(settings.glassSaturation ?? 1.45));
+  root.style.setProperty('--window-opacity', String(safeWindowOpacity));
+  root.style.setProperty('--panel-opacity', String(safePanelOpacity));
+  root.style.setProperty('--blur', `${safeBlur}px`);
+  root.style.setProperty('--glass-sat', String(safeSat));
+  root.style.setProperty('--bg-media-opacity', String(safeBgOpacity));
+  root.style.setProperty('--bg-media-blur', `${safeBgBlur}px`);
   root.style.setProperty('--texture-opacity', settings.texture ? '1' : '0');
   root.style.setProperty('--tint', settings.tintColor);
   root.style.setProperty('--ui-size', `${settings.fontSize}px`);
@@ -83,6 +99,14 @@ export function applySettings(settings: Settings): void {
   root.dataset.texture = settings.texture ? 'on' : 'off';
   root.dataset.blur = settings.blurMode;
   root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
+
+  setWindowAppearance({
+    opacity: safeWindowOpacity,
+    blurMode: settings.blurMode,
+    tintColor: settings.tintColor,
+    theme: settings.theme
+  });
+  setAlwaysOnTop(Boolean(settings.alwaysOnTop));
 }
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
@@ -238,6 +262,31 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     [toast]
   );
 
+  const uploadBackground = useCallback(
+    async (file: File) => {
+      try {
+        const saved = await api.uploadBackground(file);
+        setSettings(saved);
+        applySettings(saved);
+        toast('Пользовательский фон установлен', 'success');
+      } catch (error) {
+        toast(error instanceof Error ? error.message : 'Не удалось загрузить фон', 'error');
+      }
+    },
+    [toast]
+  );
+
+  const clearBackground = useCallback(async () => {
+    try {
+      const saved = await api.deleteBackground();
+      setSettings(saved);
+      applySettings(saved);
+      toast('Пользовательский фон сброшен', 'info');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Не удалось сбросить фон', 'error');
+    }
+  }, [toast]);
+
   const value = useMemo<AppContextValue>(
     () => ({
       auth,
@@ -258,10 +307,12 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
       logout,
       logoutApp,
       updateSettings,
+      uploadBackground,
+      clearBackground,
       toast,
       dismissToast
     }),
-    [auth, me, loading, settings, fonts, library, catalog, likes, toasts, refreshAuth, refreshMe, refreshLibrary, refreshCatalog, toggleLike, logout, logoutApp, updateSettings, toast, dismissToast]
+    [auth, me, loading, settings, fonts, library, catalog, likes, toasts, refreshAuth, refreshMe, refreshLibrary, refreshCatalog, toggleLike, logout, logoutApp, updateSettings, uploadBackground, clearBackground, toast, dismissToast]
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

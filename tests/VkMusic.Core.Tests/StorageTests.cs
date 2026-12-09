@@ -116,6 +116,41 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void Settings_WindowOpacity_ClampedToMin20Percent()
+    {
+        var defaults = new AppSettings().Normalize();
+        Assert.InRange(defaults.WindowOpacity, 0.20, 0.99);
+
+        var tooLow = new AppSettings { WindowOpacity = 0.05 }.Normalize();
+        Assert.Equal(0.20, tooLow.WindowOpacity, precision: 3);
+
+        var exactMin = new AppSettings { WindowOpacity = 0.20 }.Normalize();
+        Assert.Equal(0.20, exactMin.WindowOpacity, precision: 3);
+
+        var mid = new AppSettings { WindowOpacity = 0.35 }.Normalize();
+        Assert.Equal(0.35, mid.WindowOpacity, precision: 3);
+
+        var tooHigh = new AppSettings { WindowOpacity = 1.5 }.Normalize();
+        Assert.Equal(1.0, tooHigh.WindowOpacity, precision: 3);
+    }
+
+    [Fact]
+    public void Settings_Background_ClampedProperly()
+    {
+        var low = new AppSettings { BackgroundOpacity = -0.5, BackgroundBlur = -5 }.Normalize();
+        Assert.Equal(0.0, low.BackgroundOpacity, precision: 3);
+        Assert.Equal(0.0, low.BackgroundBlur, precision: 3);
+
+        var high = new AppSettings { BackgroundOpacity = 2.0, BackgroundBlur = 99 }.Normalize();
+        Assert.Equal(1.0, high.BackgroundOpacity, precision: 3);
+        Assert.Equal(40.0, high.BackgroundBlur, precision: 3);
+
+        var mid = new AppSettings { BackgroundOpacity = 0.45, BackgroundBlur = 12 }.Normalize();
+        Assert.Equal(0.45, mid.BackgroundOpacity, precision: 3);
+        Assert.Equal(12.0, mid.BackgroundBlur, precision: 3);
+    }
+
+    [Fact]
     public void SettingsStore_CorruptFileFallsBackToDefaults()
     {
         var file = System.IO.Path.Combine(_dir.Path, "settings.json");

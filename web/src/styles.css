@@ -5552,3 +5552,479 @@ body .dotify-shell .now-bar .play-round:disabled {
   border-color: rgba(255, 255, 255, 0.1);
   box-shadow: none;
 }
+
+
+/* ==========================================================================
+   Frosted Glass Translucent Backdrop (20%–100%) + Profile & VK Profile Views
+   ========================================================================== */
+
+:root {
+  --stage-tint: #08160e;
+  --surface-tint: #0e1c17;
+  --glass-border: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme="glass"] {
+  --stage-tint: #08160e;
+  --surface-tint: #0f2119;
+  --glass-border: rgba(196, 255, 214, 0.16);
+}
+
+:root[data-theme="frost"] {
+  --stage-tint: #eef4ff;
+  --surface-tint: #ffffff;
+  --glass-border: rgba(18, 42, 90, 0.14);
+}
+
+:root[data-theme="paper"] {
+  --stage-tint: #f4f1e9;
+  --surface-tint: #faf7f0;
+  --glass-border: rgba(34, 34, 48, 0.14);
+}
+
+:root[data-theme="noir"] {
+  --stage-tint: #090a0e;
+  --surface-tint: #14161c;
+  --glass-border: rgba(255, 224, 168, 0.14);
+}
+
+/* Transparent root so Windows DWM Acrylic / BlurBehind / Mica shines through */
+html,
+body,
+#root,
+:root[data-theme="glass"] body,
+:root[data-theme="frost"] body,
+:root[data-theme="noir"] body,
+:root[data-theme="paper"] body {
+  background: transparent !important;
+}
+
+:root[data-theme="glass"] body::before,
+:root[data-theme="frost"] body::before,
+:root[data-theme="noir"] body::before {
+  opacity: calc(var(--window-opacity, 0.72) * 0.25) !important;
+}
+
+:root[data-theme="glass"] body::after,
+:root[data-theme="frost"] body::after,
+:root[data-theme="noir"] body::after {
+  opacity: calc(var(--texture-opacity, 1) * 0.18) !important;
+}
+
+/* Dotify frosted translucent backdrop driven by --window-opacity (0.20..1.00) */
+body .dotify-shell {
+  background: transparent !important;
+}
+
+body .dotify-shell .dotify-bg {
+  opacity: calc(var(--window-opacity, 0.72) * 0.42) !important;
+  filter: blur(calc(var(--blur, 28px) * 1.8 + 18px)) saturate(var(--glass-sat, 1.45)) brightness(0.68) !important;
+}
+
+body .dotify-shell .dotify-bg-tint {
+  background:
+    radial-gradient(
+      ellipse 70% 60% at 18% 0%,
+      color-mix(in srgb, var(--accent) calc(var(--window-opacity, 0.72) * 28%), transparent),
+      transparent 65%
+    ),
+    color-mix(in srgb, var(--stage-tint) calc(var(--window-opacity, 0.72) * 84%), transparent) !important;
+}
+
+:root[data-blur="off"] body .dotify-shell .dotify-bg-tint {
+  background: var(--stage-tint) !important;
+}
+
+:root[data-blur="off"] .glass-surface,
+:root[data-blur="off"] body .dotify-shell .dotify-nav,
+:root[data-blur="off"] body .dotify-shell .now-bar,
+:root[data-blur="off"] body .dotify-shell .settings-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* All glass panels respect --panel-opacity, --blur, --glass-sat */
+.glass-surface,
+body .dotify-shell .dotify-nav,
+body .dotify-shell .now-bar,
+body .dotify-shell .settings-section,
+body .dotify-shell .vk-connect,
+body .dotify-shell .album-card {
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 86%),
+    transparent
+  ) !important;
+  border-color: var(--glass-border) !important;
+  backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.45)) !important;
+  -webkit-backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.45)) !important;
+}
+
+body .account-gate {
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 18% 10%,
+      color-mix(in srgb, var(--accent) calc(var(--window-opacity, 0.72) * 26%), transparent),
+      transparent 65%
+    ),
+    color-mix(in srgb, var(--stage-tint) calc(var(--window-opacity, 0.72) * 86%), transparent) !important;
+}
+
+.dotify-status {
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+}
+
+.dotify-status:hover,
+.dotify-status.active {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* ---------- Profile View ---------- */
+
+.profile-view,
+.vk-profile-view {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 12px 4px 28px;
+}
+
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 26px;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.profile-avatar,
+.vk-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 82px;
+  height: 82px;
+  min-width: 82px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: #07130c;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+
+.vk-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-identity,
+.vk-profile-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile-identity h1,
+.vk-profile-meta h1 {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.profile-pill.ok {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.profile-pill.warn {
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.profile-actions,
+.vk-profile-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.profile-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+}
+
+.profile-stat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.profile-stat-value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.profile-vk-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+}
+
+.profile-vk-summary h2 {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+/* ---------- Compact VK Profile View ---------- */
+
+.vk-profile-view {
+  max-width: 760px;
+}
+
+.vk-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 26px;
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.vk-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.vk-profile-warning {
+  padding: 11px 14px;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+  font-size: 12px;
+}
+
+.vk-profile-counters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vk-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.vk-counter strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.vk-profile-token-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.vk-token-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.vk-profile-token-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vk-profile-token-row input {
+  flex: 1;
+  min-width: 240px;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid var(--glass-border);
+  border-radius: 11px;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .profile-hero,
+  .vk-profile-header,
+  .profile-vk-summary {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profile-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vk-profile-counters {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==========================================================================
+   Custom GIF / Photo / Video Background + Screenshot-style Floating Glass Cards
+   ========================================================================== */
+
+.dotify-custom-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dotify-custom-bg img,
+.dotify-custom-bg video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: var(--bg-media-opacity, 0.65);
+  filter: blur(var(--bg-media-blur, 6px));
+  transform: scale(1.04);
+  transition: opacity 160ms ease, filter 160ms ease;
+}
+
+body .dotify-shell.has-custom-bg .dotify-bg-tint {
+  background: color-mix(
+    in srgb,
+    var(--stage-tint) calc(var(--window-opacity, 0.72) * 42%),
+    transparent
+  ) !important;
+}
+
+/* Floating glass layout matching the screenshot:
+   separate glass top bar, translucent central content card, and floating bottom player */
+body .dotify-shell {
+  padding: 10px 12px 12px !important;
+  gap: 10px !important;
+}
+
+body .dotify-shell .dotify-nav {
+  position: relative;
+  z-index: 20;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+body .dotify-shell .dotify-main {
+  position: relative;
+  z-index: 10;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 22px !important;
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 72%),
+    transparent
+  ) !important;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(calc(var(--blur, 28px) * 0.7)) saturate(var(--glass-sat, 1.45)) !important;
+  -webkit-backdrop-filter: blur(calc(var(--blur, 28px) * 0.7)) saturate(var(--glass-sat, 1.45)) !important;
+}
+
+body .dotify-shell .now-bar {
+  position: relative;
+  z-index: 20;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.bg-upload-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.bg-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bg-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}

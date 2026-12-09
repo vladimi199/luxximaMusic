@@ -22,9 +22,10 @@ const THEMES = [
 ] as const;
 
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
-  const { settings, fonts, updateSettings, auth, logout, toast } = useApp();
+  const { settings, fonts, updateSettings, uploadBackground, clearBackground, auth, logout, toast } = useApp();
   const [workspaces, setWorkspaces] = useState<string[]>(listWorkspaces());
   const [name, setName] = useState('');
+  const [bgBusy, setBgBusy] = useState(false);
 
   const saveWorkspaceNow = (): void => {
     const clean = name.trim();
@@ -122,16 +123,122 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
 
           <div className="field">
             <label>
-              Прозрачность окна <span className="muted">{Math.round(settings.windowOpacity * 100)}%</span>
+              Прозрачность матового фона окна <span className="muted">{Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%</span>
             </label>
             <input
               type="range"
-              min={0.6}
+              data-setting="windowOpacity"
+              min={0.2}
               max={1}
               step={0.01}
-              value={settings.windowOpacity}
-              onChange={(event) => void updateSettings({ windowOpacity: Number(event.target.value) })}
+              value={Math.max(0.2, settings.windowOpacity)}
+              onChange={(event) => void updateSettings({ windowOpacity: Math.max(0.2, Number(event.target.value)) })}
             />
+            <div className="muted tiny">
+              Меняет плотность матового стекла и просвет окон позади (минимум 20%, текст всегда чёткий).
+            </div>
+          </div>
+
+          <div className="field">
+            <label>Режим подложки окна</label>
+            <div className="segmented" role="group" aria-label="Режим подложки окна">
+              {(
+                [
+                  ['acrylic', 'Акрил'],
+                  ['blur', 'Блюр'],
+                  ['mica', 'Mica'],
+                  ['off', 'Плотно']
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  data-blur-mode={mode}
+                  className={cn(settings.blurMode === mode && 'active')}
+                  onClick={() => void updateSettings({ blurMode: mode })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-upload-block">
+            <div className="field">
+              <label>Свой фон (GIF, фото или видео)</label>
+              <div className="bg-upload-row">
+                <label className="btn sm bg-upload-btn">
+                  <Icon.download size={14} />
+                  <span>{bgBusy ? 'Загрузка…' : settings.backgroundFileName ? 'Заменить файл' : 'Выбрать GIF / фото / видео'}</span>
+                  <input
+                    type="file"
+                    data-setting="backgroundFile"
+                    accept=".gif,.png,.jpg,.jpeg,.webp,.mp4,.webm,image/*,video/mp4,video/webm"
+                    disabled={bgBusy}
+                    hidden
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (!file) return;
+                      setBgBusy(true);
+                      void uploadBackground(file).finally(() => setBgBusy(false));
+                    }}
+                  />
+                </label>
+                {settings.backgroundFileName && (
+                  <button
+                    type="button"
+                    className="btn ghost sm danger"
+                    data-action="clearBackground"
+                    disabled={bgBusy}
+                    onClick={() => {
+                      setBgBusy(true);
+                      void clearBackground().finally(() => setBgBusy(false));
+                    }}
+                  >
+                    <Icon.trash size={13} /> Сбросить фон
+                  </button>
+                )}
+              </div>
+              <div className="muted tiny">
+                {settings.backgroundFileName
+                  ? `Активен: ${settings.backgroundKind === 'video' ? 'видео-фон' : 'изображение/GIF'} (${settings.backgroundFileName})`
+                  : 'Поддерживаются GIF, PNG, JPG, WebP, MP4 и WebM (до 50 МБ).'}
+              </div>
+            </div>
+
+            <div className="field">
+              <label>
+                Прозрачность своего фона <span className="muted">{Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%</span>
+              </label>
+              <input
+                type="range"
+                data-setting="backgroundOpacity"
+                min={0}
+                max={1}
+                step={0.01}
+                value={settings.backgroundOpacity ?? 0.65}
+                onChange={(event) => void updateSettings({ backgroundOpacity: Number(event.target.value) })}
+              />
+              <div className="muted tiny">
+                Уменьшите значение, чтобы сквозь GIF/фото просвечивал рабочий стол и окна позади.
+              </div>
+            </div>
+
+            <div className="field">
+              <label>
+                Размытие своего фона <span className="muted">{Math.round(settings.backgroundBlur ?? 6)} px</span>
+              </label>
+              <input
+                type="range"
+                data-setting="backgroundBlur"
+                min={0}
+                max={40}
+                step={1}
+                value={settings.backgroundBlur ?? 6}
+                onChange={(event) => void updateSettings({ backgroundBlur: Number(event.target.value) })}
+              />
+            </div>
           </div>
 
           <div className="field">

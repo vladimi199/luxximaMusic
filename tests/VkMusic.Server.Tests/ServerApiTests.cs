@@ -133,6 +133,106 @@ public sealed class ServerApiTests : IDisposable
         Assert.True(history.GetProperty("events").GetArrayLength() >= 1);
     }
 
+    [Fact]
+    public async Task Profile_RequiresSession_AndReturnsUserStats()
+    {
+        var client = Client();
+        var unauth = await client.GetAsync("/api/app/profile");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
+
+        var reg = await client.PostAsJsonAsync("/api/app/register", new
+        {
+            email = "profile@example.com",
+            password = "password123",
+            displayName = "Михаил"
+        });
+        Assert.Equal(HttpStatusCode.OK, reg.StatusCode);
+
+        await client.PostAsync("/api/app/likes/demo_1", null);
+        await client.PostAsJsonAsync("/api/app/playlists", new { title = "Мой плейлист" });
+        await client.PostAsJsonAsync("/api/playback/event", new { trackId = "demo_1", type = "play", position = 0 });
+        await client.PostAsJsonAsync("/api/playback/event", new { trackId = "demo_1", type = "complete", position = 26 });
+
+        var profileResp = await client.GetAsync("/api/app/profile");
+        Assert.Equal(HttpStatusCode.OK, profileResp.StatusCode);
+
+        var profile = await profileResp.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("profile@example.com", profile.GetProperty("user").GetProperty("email").GetString());
+        Assert.Equal("Михаил", profile.GetProperty("user").GetProperty("displayName").GetString());
+        Assert.False(profile.GetProperty("isDemo").GetBoolean());
+
+        var stats = profile.GetProperty("stats");
+        Assert.Equal(1, stats.GetProperty("likesCount").GetInt32());
+        Assert.Equal(1, stats.GetProperty("playlistsCount").GetInt32());
+        Assert.Equal(0, stats.GetProperty("cachedCount").GetInt32());
+        Assert.True(stats.GetProperty("playsCount").GetInt32() >= 1);
+        Assert.True(stats.GetProperty("completedCount").GetInt32() >= 1);
+    }
+
+    [Fact]
+    public async Task Settings_WindowOpacity_PersistsMin20Percent()
+    {
+        var client = Client();
+
+        var clamped = await (await client.PutAsJsonAsync("/api/settings", new { windowOpacity = 0.05 }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0.2, clamped.GetProperty("windowOpacity").GetDouble(), precision: 2);
+
+        var custom = await (await client.PutAsJsonAsync("/api/settings", new { windowOpacity = 0.35, blurMode = "acrylic" }))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0.35, custom.GetProperty("windowOpacity").GetDouble(), precision: 2);
+        Assert.Equal("acrylic", custom.GetProperty("blurMode").GetString());
+
+        var reloaded = await client.GetFromJsonAsync<JsonElement>("/api/settings");
+        Assert.Equal(0.35, reloaded.GetProperty("windowOpacity").GetDouble(), precision: 2);
+    }
+
+    [Fact]
+    public async Task Background_UploadGetAndDelete_Roundtrips()
+    {
+        var client = Client();
+
+        var missing = await client.GetAsync("/api/background");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        // Minimal 1x1 GIF header
+        var gifBytes = new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00 };
+        using (var form = new MultipartFormDataContent())
+        {
+            var fileContent = new ByteArrayContent(gifBytes);
+            fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("image/gif");
+            form.Add(fileContent, "file", "wallpaper.gif");
+
+            var upload = await client.PostAsync("/api/background", form);
+            Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
+            var settings = await upload.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal("image", settings.GetProperty("backgroundKind").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(settings.GetProperty("backgroundFileName").GetString()));
+        }
+
+        var fetched = await client.GetAsync("/api/background");
+        Assert.Equal(HttpStatusCode.OK, fetched.StatusCode);
+        Assert.Equal("image/gif", fetched.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(gifBytes, await fetched.Content.ReadAsByteArrayAsync());
+
+        // Unsupported file extension rejected
+        using (var badForm = new MultipartFormDataContent())
+        {
+            badForm.Add(new ByteArrayContent(new byte[] { 1, 2, 3 }), "file", "bad.exe");
+            var badResp = await client.PostAsync("/api/background", badForm);
+            Assert.Equal(HttpStatusCode.BadRequest, badResp.StatusCode);
+        }
+
+        // Delete removes background
+        var deleted = await client.DeleteAsync("/api/background");
+        Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+        var afterDelete = await deleted.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("none", afterDelete.GetProperty("backgroundKind").GetString());
+
+        var gone = await client.GetAsync("/api/background");
+        Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+    }
+
     public void Dispose()
     {
         _factory.Dispose();

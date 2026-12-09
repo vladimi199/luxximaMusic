@@ -72,6 +72,10 @@ export interface Settings {
   startMinimized: boolean;
   alwaysOnTop: boolean;
   language: string;
+  backgroundFileName?: string | null;
+  backgroundKind?: 'none' | 'image' | 'video';
+  backgroundOpacity?: number;
+  backgroundBlur?: number;
 }
 
 export interface LibraryResponse {
@@ -117,6 +121,22 @@ export type { PanelId } from './layout';
 export interface AppMe {
   user: { id: number; email: string; displayName: string; createdAt: string };
   vkUserId?: number | null;
+}
+
+export interface AppProfile {
+  user: { id: number; email: string; displayName: string; createdAt: string };
+  isDemo: boolean;
+  vkLinked: boolean;
+  vk: AuthInfo;
+  stats: {
+    likesCount: number;
+    playlistsCount: number;
+    cachedCount: number;
+    cachedBytes: number;
+    playsCount: number;
+    completedCount: number;
+    skipsCount: number;
+  };
 }
 
 export interface CatalogAlbum {

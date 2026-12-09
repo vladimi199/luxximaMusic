@@ -10,6 +10,14 @@ export type HostMessage =
   | { type: 'window'; action: 'minimize' | 'maximize' | 'close' | 'drag' }
   | { type: 'window'; action: 'alwaysOnTop'; value: boolean }
   | { type: 'window'; action: 'opacity'; value: number }
+  | {
+      type: 'window';
+      action: 'appearance';
+      opacity: number;
+      blurMode: string;
+      tintColor: string;
+      theme: string;
+    }
   | { type: 'auth'; action: 'oauth' }
   | { type: 'app'; action: 'ready' };
 
@@ -51,7 +59,23 @@ export function setAlwaysOnTop(value: boolean): void {
 }
 
 export function setWindowOpacity(value: number): void {
-  postToHost({ type: 'window', action: 'opacity', value: Math.min(1, Math.max(0.6, value)) });
+  postToHost({ type: 'window', action: 'opacity', value: Math.min(1, Math.max(0.2, value)) });
+}
+
+export function setWindowAppearance(params: {
+  opacity: number;
+  blurMode: string;
+  tintColor: string;
+  theme: string;
+}): void {
+  postToHost({
+    type: 'window',
+    action: 'appearance',
+    opacity: Math.min(1, Math.max(0.2, params.opacity)),
+    blurMode: params.blurMode,
+    tintColor: params.tintColor,
+    theme: params.theme
+  });
 }
 
 interface WebViewHostEvents {

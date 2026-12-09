@@ -1,5 +1,6 @@
 import type {
   AppMe,
+  AppProfile,
   AuthInfo,
   CacheInfo,
   CatalogAlbum,
@@ -124,6 +125,27 @@ export const api = {
   settings: () => request<Settings>('/api/settings'),
   saveSettings: (patch: Partial<Settings>) =>
     request<Settings>('/api/settings', { method: 'PUT', body: JSON.stringify(patch) }),
+  uploadBackground: async (file: File): Promise<Settings> => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await fetch('/api/background', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: form
+    });
+    if (!response.ok) {
+      let body: ErrorBody = {};
+      try {
+        body = (await response.json()) as ErrorBody;
+      } catch {
+        // ignore
+      }
+      throw new ApiError(response.status, body.error?.code ?? 'http', body.error?.message ?? `Ошибка ${response.status}`);
+    }
+    return (await response.json()) as Settings;
+  },
+  deleteBackground: () => request<Settings>('/api/background', { method: 'DELETE' }),
+  backgroundUrl: (fileName: string) => `/api/background?v=${encodeURIComponent(fileName)}`,
   layout: (name: string) => request<unknown>(`/api/layouts/${encodeURIComponent(name)}`),
   saveLayout: (name: string, layout: unknown) =>
     request<{ saved: boolean }>(`/api/layouts/${encodeURIComponent(name)}`, {
@@ -132,6 +154,7 @@ export const api = {
     }),
   fonts: () => request<{ fonts: string[] }>('/api/fonts'),
   me: () => request<AppMe>('/api/app/me'),
+  profile: () => request<AppProfile>('/api/app/profile'),
   appRegister: (email: string, password: string, displayName: string) =>
     request<AppMe>('/api/app/register', {
       method: 'POST',
