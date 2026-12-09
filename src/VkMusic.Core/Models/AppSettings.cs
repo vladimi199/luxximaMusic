@@ -43,7 +43,7 @@ public sealed class AppSettings
         {
             "glass" or "noir" => "dark",
             "frost" or "paper" => "light",
-            "dark" or "light" => Theme,
+            "dark" or "light" or "system" => Theme,
             _ => "dark"
         };
 
@@ -55,12 +55,12 @@ public sealed class AppSettings
             BlurMode = BlurMode.Acrylic;
         }
 
-        Theme = Theme is "dark" or "light" ? Theme : "dark";
+        Theme = Theme is "dark" or "light" or "system" ? Theme : "dark";
         Accent = NormalizeColor(Accent, Theme == "light" ? "#111114" : "#ffffff");
         AccentSecondary = NormalizeColor(AccentSecondary, Theme == "light" ? "#71717a" : "#a1a1aa");
         TintColor = NormalizeColor(TintColor, Theme == "light" ? "#f5f5f7" : "#0a0a0c");
         WindowOpacity = Math.Clamp(WindowOpacity, 0.20, 1);
-        PanelOpacity = Math.Clamp(PanelOpacity, 0.12, 1);
+        PanelOpacity = Math.Clamp(PanelOpacity, 0.20, 1);
         BlurStrength = Math.Clamp(BlurStrength, 0, 60);
         GlassSaturation = Math.Clamp(GlassSaturation, 1, 2);
         FontSize = Math.Clamp(FontSize, 11, 22);

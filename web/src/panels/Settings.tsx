@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useApp } from '../store';
-import { Icon } from '../icons';
-import { cn } from '../format';
+import { api } from '../api';
 import { setAlwaysOnTop } from '../bridge';
+import { cn } from '../format';
+import { Icon } from '../icons';
 import {
   defaultLayout,
   deleteWorkspace,
@@ -11,37 +11,137 @@ import {
   saveWorkspace,
   type PanelProps
 } from '../layout';
+import { useApp } from '../store';
+import type { ThemeName } from '../types';
 
-const ACCENTS = ['#ffffff', '#111114', '#a1a1aa', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444'];
-
-const THEMES = [
-  {
-    id: 'dark',
-    name: 'Чёрная',
-    hint: 'глубокий чёрный, базовый стиль',
-    swatch: 'linear-gradient(135deg,#0a0a0c,#27272a)',
-    accent: '#ffffff',
-    secondary: '#a1a1aa',
-    tint: '#0a0a0c',
-    font: 'Segoe UI Variable Display'
-  },
-  {
-    id: 'light',
-    name: 'Светлая',
-    hint: 'чистый белый, светлое стекло',
-    swatch: 'linear-gradient(135deg,#ffffff,#e4e4e7)',
-    accent: '#111114',
-    secondary: '#71717a',
-    tint: '#f5f5f7',
-    font: 'Segoe UI Variable Display'
-  }
+const PALETTES = [
+  { id: 'neutral', name: 'Neutral', darkAccent: '#ffffff', lightAccent: '#111114', secondary: '#a1a1aa', darkTint: '#0d0d10', lightTint: '#f5f5f7', bar: '#a1a1aa' },
+  { id: 'amoled', name: 'AMOLED', darkAccent: '#ffffff', lightAccent: '#09090b', secondary: '#71717a', darkTint: '#000000', lightTint: '#ffffff', bar: '#18181b' },
+  { id: 'crimson', name: 'Crimson', darkAccent: '#ef4444', lightAccent: '#dc2626', secondary: '#f87171', darkTint: '#12080a', lightTint: '#fdf2f2', bar: '#ef4444' },
+  { id: 'nord', name: 'Nord', darkAccent: '#60a5fa', lightAccent: '#2563eb', secondary: '#93c5fd', darkTint: '#0b1019', lightTint: '#f0f5ff', bar: '#60a5fa' },
+  { id: 'violet', name: 'Violet', darkAccent: '#a78bfa', lightAccent: '#7c3aed', secondary: '#c4b5fd', darkTint: '#0e0b16', lightTint: '#f6f3ff', bar: '#a78bfa' }
 ] as const;
 
+type FontCategory = 'system' | 'modern' | 'serif' | 'mono';
+
+const FONT_GROUPS: Record<FontCategory, { label: string; fonts: { name: string; value: string }[] }> = {
+  system: {
+    label: 'Система',
+    fonts: [
+      { name: 'Стандартный', value: 'Segoe UI Variable Display' },
+      { name: 'Segoe UI', value: 'Segoe UI' },
+      { name: 'Arial', value: 'Arial' },
+      { name: 'Tahoma', value: 'Tahoma' }
+    ]
+  },
+  modern: {
+    label: 'Модерн',
+    fonts: [
+      { name: 'Bahnschrift', value: 'Bahnschrift' },
+      { name: 'Calibri', value: 'Calibri' },
+      { name: 'Verdana', value: 'Verdana' },
+      { name: 'Trebuchet', value: 'Trebuchet MS' }
+    ]
+  },
+  serif: {
+    label: 'Засечки',
+    fonts: [
+      { name: 'Georgia', value: 'Georgia' },
+      { name: 'Cambria', value: 'Cambria' },
+      { name: 'Times New Roman', value: 'Times New Roman' },
+      { name: 'Candara', value: 'Candara' }
+    ]
+  },
+  mono: {
+    label: 'Моно',
+    fonts: [
+      { name: 'Cascadia Code', value: 'Cascadia Code' },
+      { name: 'Cascadia Mono', value: 'Cascadia Mono' },
+      { name: 'Consolas', value: 'Consolas' }
+    ]
+  }
+};
+
+const FONT_SIZES = [
+  { value: 12, label: '12' },
+  { value: 14, label: '14' },
+  { value: 16, label: '16 Авто' },
+  { value: 18, label: '18' },
+  { value: 20, label: '20' }
+] as const;
+
+function PillSlider({
+  label,
+  valueText,
+  min,
+  max,
+  step,
+  value,
+  dataSetting,
+  onChange
+}: {
+  label: string;
+  valueText: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  dataSetting?: string;
+  onChange: (next: number) => void;
+}): React.JSX.Element {
+  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
+  return (
+    <div className="pill-slider" style={{ '--pct': `${pct}%` } as React.CSSProperties}>
+      <div className="pill-slider-fill" aria-hidden="true" />
+      <div className="pill-slider-labels" aria-hidden="true">
+        <span>{label}</span>
+        <span>{valueText}</span>
+      </div>
+      <input
+        type="range"
+        aria-label={label}
+        data-setting={dataSetting}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </div>
+  );
+}
+
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
-  const { settings, fonts, updateSettings, uploadBackground, clearBackground, auth, logout, toast } = useApp();
+  const { settings, updateSettings, uploadBackground, clearBackground, auth, logout, toast } = useApp();
   const [workspaces, setWorkspaces] = useState<string[]>(listWorkspaces());
   const [name, setName] = useState('');
   const [bgBusy, setBgBusy] = useState(false);
+  const [fontCategory, setFontCategory] = useState<FontCategory>('system');
+
+  const isLight =
+    settings.theme === 'light' ||
+    (settings.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: light)').matches);
+
+  const selectTheme = (theme: ThemeName): void => {
+    const nextLight =
+      theme === 'light' ||
+      (theme === 'system' && window.matchMedia?.('(prefers-color-scheme: light)').matches);
+    const isNeutralAccent =
+      settings.accent.toLowerCase() === '#ffffff' || settings.accent.toLowerCase() === '#111114' || settings.accent.toLowerCase() === '#09090b';
+    void updateSettings({
+      theme,
+      tintColor: nextLight ? '#f5f5f7' : '#0a0a0c',
+      ...(isNeutralAccent ? { accent: nextLight ? '#111114' : '#ffffff' } : {})
+    });
+  };
+
+  const selectPalette = (palette: (typeof PALETTES)[number]): void => {
+    void updateSettings({
+      accent: isLight ? palette.lightAccent : palette.darkAccent,
+      accentSecondary: palette.secondary,
+      tintColor: isLight ? palette.lightTint : palette.darkTint
+    });
+  };
 
   const saveWorkspaceNow = (): void => {
     const clean = name.trim();
@@ -51,136 +151,35 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
     toast(`Рабочее пространство «${clean}» сохранено`, 'success');
   };
 
+  const hasCustomBg = Boolean(
+    settings.backgroundFileName &&
+      (settings.backgroundKind === 'image' || settings.backgroundKind === 'video')
+  );
+
   return (
-    <div className="panel settings-panel">
-      <header className="panel-header">
-        <div className="panel-title">
-          <Icon.settings size={17} />
-          <span>Настройки</span>
-        </div>
-      </header>
-
+    <div className="panel settings-panel appearance-settings">
       <div className="panel-scroll">
-        <div className="settings-specimen">
-          <span className="specimen-a" aria-hidden>Aa</span>
-          <span className="specimen-meta">
-            <span>{settings.fontFamily}</span>
-            <span>{settings.fontSize} px</span>
-          </span>
-          <span className="specimen-accent" style={{ background: settings.accent }} aria-hidden />
-        </div>
-
-        <div className="settings-themes" role="group" aria-label="Тема оформления">
-          {THEMES.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              data-theme-choice={theme.id}
-              className={cn('theme-card', settings.theme === theme.id && 'active')}
-              onClick={() =>
-                void updateSettings({
-                  theme: theme.id,
-                  accent: theme.accent,
-                  accentSecondary: theme.secondary,
-                  tintColor: theme.tint,
-                  fontFamily: theme.font
-                })
-              }
-            >
-              <span className="theme-card-swatch" style={{ background: theme.swatch }} />
-              <span>{theme.name}</span>
-              <small>{theme.hint}</small>
-            </button>
-          ))}
-        </div>
-
-        <section className="settings-section">
-          <h3>Оформление</h3>
-          <div className="field">
-            <label>Акцент</label>
-            <div className="swatches">
-              {ACCENTS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={cn('swatch', settings.accent === color && 'active')}
-                  style={{ background: color }}
-                  onClick={() => void updateSettings({ accent: color })}
-                  title={color}
-                />
-              ))}
-              <input
-                type="color"
-                value={settings.accent}
-                onChange={(event) => void updateSettings({ accent: event.target.value })}
-                title="Свой цвет"
-              />
+        {/* 1. Тема, Цвет и Прозрачность (как в референсе) */}
+        <section className="settings-section glass-surface">
+          <div className="appearance-row">
+            <div>
+              <h3>Тема</h3>
+              <p className="muted small">Тёмная, светлая или как в системе</p>
             </div>
-          </div>
-
-          <div className="field">
-            <label>
-              Размытие стекла <span className="muted">{Math.round(settings.blurStrength)} px</span>
-            </label>
-            <input
-              type="range"
-              min={0}
-              max={60}
-              step={1}
-              value={settings.blurStrength}
-              onChange={(event) => void updateSettings({ blurStrength: Number(event.target.value) })}
-            />
-          </div>
-
-          <div className="field">
-            <label>
-              Прозрачность панелей <span className="muted">{Math.round(settings.panelOpacity * 100)}%</span>
-            </label>
-            <input
-              type="range"
-              min={0.12}
-              max={1}
-              step={0.01}
-              value={settings.panelOpacity}
-              onChange={(event) => void updateSettings({ panelOpacity: Number(event.target.value) })}
-            />
-          </div>
-
-          <div className="field">
-            <label>
-              Прозрачность матового фона окна <span className="muted">{Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%</span>
-            </label>
-            <input
-              type="range"
-              data-setting="windowOpacity"
-              min={0.2}
-              max={1}
-              step={0.01}
-              value={Math.max(0.2, settings.windowOpacity)}
-              onChange={(event) => void updateSettings({ windowOpacity: Math.max(0.2, Number(event.target.value)) })}
-            />
-            <div className="muted tiny">
-              Меняет плотность матового стекла и просвет окон позади (минимум 20%, текст всегда чёткий).
-            </div>
-          </div>
-
-          <div className="field">
-            <label>Режим подложки окна</label>
-            <div className="segmented" role="group" aria-label="Режим подложки окна">
+            <div className="theme-pills" role="group" aria-label="Тема оформления">
               {(
                 [
-                  ['acrylic', 'Акрил'],
-                  ['blur', 'Блюр'],
-                  ['mica', 'Mica'],
-                  ['off', 'Плотно']
+                  ['dark', 'Тёмная'],
+                  ['light', 'Светлая'],
+                  ['system', 'Системная']
                 ] as const
-              ).map(([mode, label]) => (
+              ).map(([id, label]) => (
                 <button
-                  key={mode}
+                  key={id}
                   type="button"
-                  data-blur-mode={mode}
-                  className={cn(settings.blurMode === mode && 'active')}
-                  onClick={() => void updateSettings({ blurMode: mode })}
+                  data-theme-choice={id}
+                  className={cn('pill-choice', settings.theme === id && 'active')}
+                  onClick={() => selectTheme(id)}
                 >
                   {label}
                 </button>
@@ -188,13 +187,135 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             </div>
           </div>
 
+          <div className="appearance-block">
+            <div className="appearance-block-head">
+              <div>
+                <h4>Цвет</h4>
+                <p className="muted small">Готовые палитры или свой акцент</p>
+              </div>
+              <label className="custom-color-chip" title="Свой цвет акцента">
+                <span className="custom-color-dot" style={{ background: settings.accent }} />
+                <span>Свой цвет</span>
+                <input
+                  type="color"
+                  value={settings.accent}
+                  onChange={(event) => void updateSettings({ accent: event.target.value })}
+                />
+              </label>
+            </div>
+            <div className="palette-grid">
+              {PALETTES.map((palette) => {
+                const targetAccent = isLight ? palette.lightAccent : palette.darkAccent;
+                const active = settings.accent.toLowerCase() === targetAccent.toLowerCase() &&
+                  settings.tintColor.toLowerCase() === (isLight ? palette.lightTint : palette.darkTint).toLowerCase();
+                return (
+                  <button
+                    key={palette.id}
+                    type="button"
+                    className={cn('palette-card', active && 'active')}
+                    onClick={() => selectPalette(palette)}
+                  >
+                    <span className="palette-preview" style={{ background: isLight ? palette.lightTint : palette.darkTint }}>
+                      <span className="palette-bar" style={{ background: palette.bar }} />
+                      <span className="palette-bar short" />
+                    </span>
+                    <span>{palette.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="appearance-block">
+            <div className="appearance-block-head">
+              <div>
+                <h4>Прозрачность</h4>
+                <p className="muted small">Насколько плотные панели над фоном и размытие стекла</p>
+              </div>
+              {hasCustomBg && settings.backgroundFileName && (
+                <div className="bg-mini-thumb" title="Текущий фон">
+                  {settings.backgroundKind === 'video' ? (
+                    <video src={api.backgroundUrl(settings.backgroundFileName)} muted loop autoPlay playsInline />
+                  ) : (
+                    <img src={api.backgroundUrl(settings.backgroundFileName)} alt="" />
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="pill-sliders-stack">
+              <PillSlider
+                label="Непрозрачность панелей"
+                valueText={`${Math.round(Math.max(0.2, settings.panelOpacity) * 100)}%`}
+                min={0.2}
+                max={1}
+                step={0.01}
+                value={Math.max(0.2, settings.panelOpacity)}
+                dataSetting="panelOpacity"
+                onChange={(value) => void updateSettings({ panelOpacity: Math.max(0.2, value) })}
+              />
+              <PillSlider
+                label="Размытие стекла"
+                valueText={`${Math.round(settings.blurStrength)}px`}
+                min={0}
+                max={60}
+                step={1}
+                value={settings.blurStrength}
+                dataSetting="blurStrength"
+                onChange={(value) => void updateSettings({ blurStrength: value })}
+              />
+              <PillSlider
+                label="Прозрачность окна (просвет)"
+                valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
+                min={0.2}
+                max={1}
+                step={0.01}
+                value={Math.max(0.2, settings.windowOpacity)}
+                dataSetting="windowOpacity"
+                onChange={(value) => void updateSettings({ windowOpacity: Math.max(0.2, value) })}
+              />
+            </div>
+
+            <div className="appearance-subrow">
+              <span className="muted small">Подложка Windows</span>
+              <div className="theme-pills" role="group" aria-label="Режим подложки окна">
+                {(
+                  [
+                    ['acrylic', 'Акрил'],
+                    ['blur', 'Блюр'],
+                    ['mica', 'Mica'],
+                    ['off', 'Плотно']
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    data-blur-mode={mode}
+                    className={cn('pill-choice sm', settings.blurMode === mode && 'active')}
+                    onClick={() => void updateSettings({ blurMode: mode })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Свой фон (GIF / фото / видео) */}
           <div className="bg-upload-block">
-            <div className="field">
-              <label>Свой фон (GIF, фото или видео)</label>
+            <div className="appearance-block-head">
+              <div>
+                <h4>Свой фон (GIF, фото или видео)</h4>
+                <p className="muted small">
+                  {settings.backgroundFileName
+                    ? `Активен: ${settings.backgroundKind === 'video' ? 'видео-фон' : 'изображение/GIF'}`
+                    : 'Поддерживаются GIF, PNG, JPG, WebP, MP4 и WebM до 50 МБ'}
+                </p>
+              </div>
               <div className="bg-upload-row">
-                <label className="btn sm bg-upload-btn">
+                <label className="btn sm primary bg-upload-btn">
                   <Icon.download size={14} />
-                  <span>{bgBusy ? 'Загрузка…' : settings.backgroundFileName ? 'Заменить файл' : 'Выбрать GIF / фото / видео'}</span>
+                  <span>{bgBusy ? 'Загрузка…' : settings.backgroundFileName ? 'Заменить' : 'Выбрать файл'}</span>
                   <input
                     type="file"
                     data-setting="backgroundFile"
@@ -221,115 +342,91 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                       void clearBackground().finally(() => setBgBusy(false));
                     }}
                   >
-                    <Icon.trash size={13} /> Сбросить фон
+                    <Icon.trash size={13} /> Сбросить
                   </button>
                 )}
               </div>
-              <div className="muted tiny">
-                {settings.backgroundFileName
-                  ? `Активен: ${settings.backgroundKind === 'video' ? 'видео-фон' : 'изображение/GIF'} (${settings.backgroundFileName})`
-                  : 'Поддерживаются GIF, PNG, JPG, WebP, MP4 и WebM (до 50 МБ).'}
-              </div>
             </div>
 
-            <div className="field">
-              <label>
-                Прозрачность своего фона <span className="muted">{Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%</span>
-              </label>
-              <input
-                type="range"
-                data-setting="backgroundOpacity"
+            <div className="pill-sliders-stack">
+              <PillSlider
+                label="Прозрачность своего фона"
+                valueText={`${Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%`}
                 min={0}
                 max={1}
                 step={0.01}
                 value={settings.backgroundOpacity ?? 0.65}
-                onChange={(event) => void updateSettings({ backgroundOpacity: Number(event.target.value) })}
+                dataSetting="backgroundOpacity"
+                onChange={(value) => void updateSettings({ backgroundOpacity: value })}
               />
-              <div className="muted tiny">
-                Уменьшите значение, чтобы сквозь GIF/фото просвечивал рабочий стол и окна позади.
-              </div>
-            </div>
-
-            <div className="field">
-              <label>
-                Размытие своего фона <span className="muted">{Math.round(settings.backgroundBlur ?? 6)} px</span>
-              </label>
-              <input
-                type="range"
-                data-setting="backgroundBlur"
+              <PillSlider
+                label="Размытие своего фона"
+                valueText={`${Math.round(settings.backgroundBlur ?? 6)}px`}
                 min={0}
                 max={40}
                 step={1}
                 value={settings.backgroundBlur ?? 6}
-                onChange={(event) => void updateSettings({ backgroundBlur: Number(event.target.value) })}
+                dataSetting="backgroundBlur"
+                onChange={(value) => void updateSettings({ backgroundBlur: value })}
               />
             </div>
           </div>
+        </section>
 
-          <div className="field">
-            <label>
-              Насыщенность стекла <span className="muted">{Math.round(settings.glassSaturation * 100)}%</span>
-            </label>
-            <input
-              type="range"
-              min={1}
-              max={2}
-              step={0.05}
-              value={settings.glassSaturation}
-              onChange={(event) => void updateSettings({ glassSaturation: Number(event.target.value) })}
-            />
-          </div>
-
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={settings.texture}
-              onChange={(event) => void updateSettings({ texture: event.target.checked })}
-            />
-            <span>Зерно и текстура стекла</span>
-          </label>
-
-          <div className="field-row">
-            <div className="field grow">
-              <label>Шрифт</label>
-              <select value={settings.fontFamily} onChange={(event) => void updateSettings({ fontFamily: event.target.value })}>
-                {fonts.map((font) => (
-                  <option key={font} value={font}>
-                    {font}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field narrow">
-              <label>Размер</label>
-              <input
-                type="number"
-                min={12}
-                max={22}
-                value={settings.fontSize}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  if (value >= 12 && value <= 22) void updateSettings({ fontSize: value });
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="field-row">
-            <div className="field grow">
-              <label>Плотность</label>
-              <div className="segmented">
-                {(['compact', 'normal', 'comfortable'] as const).map((density) => (
+        {/* 2. Текст: категории шрифтов + Aa карточки + размер */}
+        <section className="settings-section glass-surface">
+          <h3>Текст</h3>
+          <div className="appearance-block">
+            <div className="appearance-block-head">
+              <div>
+                <h4>Шрифт</h4>
+                <p className="muted small">Каким шрифтом написано всё приложение</p>
+              </div>
+              <div className="theme-pills" role="group" aria-label="Категория шрифта">
+                {(Object.keys(FONT_GROUPS) as FontCategory[]).map((cat) => (
                   <button
-                    key={density}
+                    key={cat}
                     type="button"
-                    className={cn(settings.density === density && 'active')}
-                    onClick={() => void updateSettings({ density })}
+                    className={cn('pill-choice sm', fontCategory === cat && 'active')}
+                    onClick={() => setFontCategory(cat)}
                   >
-                    {density === 'compact' ? 'Плотно' : density === 'normal' ? 'Обычно' : 'Просторно'}
+                    {FONT_GROUPS[cat].label}
                   </button>
                 ))}
               </div>
+            </div>
+            <div className="font-cards-grid">
+              {FONT_GROUPS[fontCategory].fonts.map((font) => (
+                <button
+                  key={font.value}
+                  type="button"
+                  className={cn('font-card', settings.fontFamily === font.value && 'active')}
+                  style={{ fontFamily: `"${font.value}", sans-serif` }}
+                  onClick={() => void updateSettings({ fontFamily: font.value })}
+                >
+                  <span className="font-card-aa">Aa</span>
+                  <span className="font-card-name">{font.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="appearance-row">
+            <div>
+              <h4>Размер шрифта</h4>
+              <p className="muted small">Текст и элементы станут крупнее или мельче</p>
+            </div>
+            <div className="theme-pills" role="group" aria-label="Размер шрифта">
+              {FONT_SIZES.map((sz) => (
+                <button
+                  key={sz.value}
+                  type="button"
+                  className={cn('pill-choice sm', Math.round(settings.fontSize) === sz.value && 'active')}
+                  onClick={() => void updateSettings({ fontSize: sz.value })}
+                >
+                  {sz.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -343,21 +440,18 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
           </label>
         </section>
 
-        <section className="settings-section">
-          <h3>Микс и кэш</h3>
-          <div className="field">
-            <label>
-              Новизна микса по умолчанию <span className="muted">{Math.round(settings.novelty * 100)}%</span>
-            </label>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={settings.novelty}
-              onChange={(event) => void updateSettings({ novelty: Number(event.target.value) })}
-            />
-          </div>
+        {/* 3. Микс, кэш и окно */}
+        <section className="settings-section glass-surface">
+          <h3>Микс, кэш и окно</h3>
+          <PillSlider
+            label="Новизна микса по умолчанию"
+            valueText={`${Math.round(settings.novelty * 100)}%`}
+            min={0}
+            max={1}
+            step={0.05}
+            value={settings.novelty}
+            onChange={(value) => void updateSettings({ novelty: value })}
+          />
           <div className="field-row">
             <div className="field grow">
               <label>Лимит кэша, МБ</label>
@@ -384,10 +478,6 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               />
             </div>
           </div>
-        </section>
-
-        <section className="settings-section">
-          <h3>Окно</h3>
           <label className="toggle">
             <input
               type="checkbox"
@@ -407,12 +497,10 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             />
             <span>Запускать свёрнутым в трей</span>
           </label>
-          <p className="muted small">
-            Приложение продолжает играть в фоне при закрытии окна, плеер остаётся в трее.
-          </p>
         </section>
 
-        <section className="settings-section">
+        {/* 4. Рабочие пространства и аккаунт */}
+        <section className="settings-section glass-surface">
           <h3>Рабочие пространства</h3>
           <div className="workspace-save">
             <input
@@ -458,29 +546,19 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            className="btn ghost sm"
-            onClick={() => {
-              setLayout(() => defaultLayout());
-              toast('Раскладка сброшена', 'info');
-            }}
-          >
-            <Icon.refresh size={14} /> Сбросить раскладку
-          </button>
-        </section>
-
-        <section className="settings-section">
-          <h3>Аккаунт</h3>
-          <div className="account-row">
-            <div>
-              <div className="strong">{auth?.user?.fullName ?? 'Не выполнен вход'}</div>
-              <div className="muted small">
-                {auth?.demo ? 'Демо-режим' : auth?.provider === 'oAuth' ? 'VK OAuth' : auth?.provider === 'password' ? 'VK по телефону' : auth?.provider === 'manualToken' ? 'Ручной токен' : 'неизвестно'}
-              </div>
-            </div>
+          <div className="appearance-subrow">
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={() => {
+                setLayout(() => defaultLayout());
+                toast('Раскладка сброшена', 'info');
+              }}
+            >
+              <Icon.refresh size={14} /> Сбросить раскладку
+            </button>
             <button type="button" className="btn ghost sm" onClick={() => void logout()}>
-              <Icon.logout size={14} /> Выйти
+              <Icon.logout size={14} /> Отключить VK ({auth?.user?.fullName ?? 'нет'})
             </button>
           </div>
         </section>
