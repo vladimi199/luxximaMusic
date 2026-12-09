@@ -72,10 +72,19 @@ export const DEFAULT_SETTINGS: Settings = {
   backgroundBlur: 6
 };
 
+export function resolveTheme(theme: Settings['theme']): 'dark' | 'light' {
+  if (theme === 'light') return 'light';
+  if (theme === 'system') {
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  return 'dark';
+}
+
 export function applySettings(settings: Settings): void {
   const root = document.documentElement;
+  const resolvedTheme = resolveTheme(settings.theme);
   const safeWindowOpacity = Math.min(1, Math.max(0.2, settings.windowOpacity ?? 0.72));
-  const safePanelOpacity = Math.min(1, Math.max(0.12, settings.panelOpacity ?? 0.52));
+  const safePanelOpacity = Math.min(1, Math.max(0.2, settings.panelOpacity ?? 0.52));
   const safeBlur = Math.min(60, Math.max(0, settings.blurStrength ?? 28));
   const safeSat = Math.min(2, Math.max(1, settings.glassSaturation ?? 1.45));
   const safeBgOpacity = Math.min(1, Math.max(0, settings.backgroundOpacity ?? 0.65));
@@ -93,7 +102,7 @@ export function applySettings(settings: Settings): void {
   root.style.setProperty('--tint', settings.tintColor);
   root.style.setProperty('--ui-size', `${settings.fontSize}px`);
   root.style.setProperty('--font-ui', `"${settings.fontFamily}", "Segoe UI", sans-serif`);
-  root.dataset.theme = settings.theme;
+  root.dataset.theme = resolvedTheme;
   root.dataset.density = settings.density;
   root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
   root.dataset.texture = settings.texture ? 'on' : 'off';
@@ -104,7 +113,7 @@ export function applySettings(settings: Settings): void {
     opacity: safeWindowOpacity,
     blurMode: settings.blurMode,
     tintColor: settings.tintColor,
-    theme: settings.theme
+    theme: resolvedTheme
   });
   setAlwaysOnTop(Boolean(settings.alwaysOnTop));
 }

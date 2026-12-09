@@ -124,6 +124,9 @@ public sealed class StorageTests : IDisposable
 
         Assert.Equal("light", light.Theme);
         Assert.Equal("#111114", light.Accent);
+
+        var system = new AppSettings { Theme = "system" }.Normalize();
+        Assert.Equal("system", system.Theme);
     }
 
     [Fact]
