@@ -12,13 +12,29 @@ import {
   type PanelProps
 } from '../layout';
 
-const ACCENTS = ['#9be56a', '#2f6bff', '#4ade80', '#39d2b0', '#e0b15a', '#e06a4f', '#f4f1e9'];
+const ACCENTS = ['#ffffff', '#111114', '#a1a1aa', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444'];
 
 const THEMES = [
-  { id: 'glass', name: 'Жидкое стекло', hint: 'тёмный сланец, блюр', swatch: 'linear-gradient(135deg,#1b2740,#9be56a)', accent: '#9be56a', secondary: '#4ade80', font: 'Segoe UI Variable Display' },
-  { id: 'frost', name: 'Мороз', hint: 'светлое стекло', swatch: 'linear-gradient(135deg,#f4f8ff,#7fb0ff)', accent: '#2f6bff', secondary: '#7d5cff', font: 'Candara' },
-  { id: 'paper', name: 'Бумага', hint: 'печатный стиль', swatch: 'linear-gradient(135deg,#f4f1e9,#1b1bff)', accent: '#1b1bff', secondary: '#e8331f', font: 'Candara' },
-  { id: 'noir', name: 'Нуар', hint: 'чёрный янтарь', swatch: 'linear-gradient(135deg,#111,#e0b15a)', accent: '#e0b15a', secondary: '#f06d4f', font: 'Segoe UI Variable Display' }
+  {
+    id: 'dark',
+    name: 'Чёрная',
+    hint: 'глубокий чёрный, базовый стиль',
+    swatch: 'linear-gradient(135deg,#0a0a0c,#27272a)',
+    accent: '#ffffff',
+    secondary: '#a1a1aa',
+    tint: '#0a0a0c',
+    font: 'Segoe UI Variable Display'
+  },
+  {
+    id: 'light',
+    name: 'Светлая',
+    hint: 'чистый белый, светлое стекло',
+    swatch: 'linear-gradient(135deg,#ffffff,#e4e4e7)',
+    accent: '#111114',
+    secondary: '#71717a',
+    tint: '#f5f5f7',
+    font: 'Segoe UI Variable Display'
+  }
 ] as const;
 
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
@@ -59,8 +75,17 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             <button
               key={theme.id}
               type="button"
+              data-theme-choice={theme.id}
               className={cn('theme-card', settings.theme === theme.id && 'active')}
-              onClick={() => void updateSettings({ theme: theme.id, accent: theme.accent, accentSecondary: theme.secondary, fontFamily: theme.font })}
+              onClick={() =>
+                void updateSettings({
+                  theme: theme.id,
+                  accent: theme.accent,
+                  accentSecondary: theme.secondary,
+                  tintColor: theme.tint,
+                  fontFamily: theme.font
+                })
+              }
             >
               <span className="theme-card-swatch" style={{ background: theme.swatch }} />
               <span>{theme.name}</span>

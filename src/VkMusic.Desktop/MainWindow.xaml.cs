@@ -110,7 +110,7 @@ public partial class MainWindow : Window
 
         if (_handle == IntPtr.Zero) return;
 
-        var isLight = _theme is "frost" or "paper";
+        var isLight = _theme is "light" or "frost" or "paper";
         Native.UseImmersiveDarkMode(_handle, dark: !isLight);
 
         var (r, g, b) = ResolveThemeTint(_theme, _tintColor);
@@ -148,10 +148,8 @@ public partial class MainWindow : Window
     {
         return theme switch
         {
-            "frost" => (0xEE, 0xF4, 0xFF),
-            "paper" => (0xF4, 0xF1, 0xE9),
-            "noir" => (0x0B, 0x0C, 0x10),
-            _ => ParseHex(tintColor, (0x08, 0x16, 0x0E))
+            "light" or "frost" or "paper" => (0xF5, 0xF5, 0xF7),
+            _ => ParseHex(tintColor, (0x0A, 0x0A, 0x0C))
         };
     }
 

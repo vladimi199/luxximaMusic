@@ -49,7 +49,7 @@ export interface AuthInfo {
 }
 
 export type BlurMode = 'off' | 'blur' | 'acrylic' | 'mica';
-export type ThemeName = 'paper' | 'glass' | 'frost' | 'noir';
+export type ThemeName = 'dark' | 'light';
 
 export interface Settings {
   theme: ThemeName;
