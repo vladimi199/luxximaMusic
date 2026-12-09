@@ -8,7 +8,7 @@
         MinWidth="960" MinHeight="620"
         WindowStyle="None"
         AllowsTransparency="False"
-        Background="#0B0F1A"
+        Background="Transparent"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         UseLayoutRounding="True"
@@ -17,7 +17,7 @@
   <sh:WindowChrome.WindowChrome>
     <sh:WindowChrome CaptionHeight="0"
                      ResizeBorderThickness="7"
-                     GlassFrameThickness="0"
+                     GlassFrameThickness="-1"
                      CornerRadius="0"
                      UseAeroCaptionButtons="False" />
   </sh:WindowChrome.WindowChrome>

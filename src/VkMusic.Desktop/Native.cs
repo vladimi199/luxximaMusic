@@ -38,11 +38,23 @@ internal static class Native
         public int SizeOfData;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Margins
+    {
+        public int Left;
+        public int Right;
+        public int Top;
+        public int Bottom;
+    }
+
     [DllImport("user32.dll")]
     private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint virtualKey);
@@ -53,17 +65,46 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern bool DestroyIcon(IntPtr handle);
 
-    /// <summary>Акриловое размытие подложки окна (Windows 10/11).</summary>
-    public static void EnableAcrylic(IntPtr hwnd, byte alpha = 0x99)
+    /// <summary>Расширяет стеклянную рамку DWM на всю клиентскую область окна.</summary>
+    public static void ExtendGlassFrame(IntPtr hwnd)
     {
+        var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+        DwmExtendFrameIntoClientArea(hwnd, ref margins);
+    }
+
+    /// <summary>Акриловое матовое размытие подложки окна (Windows 10/11).</summary>
+    public static void EnableAcrylic(IntPtr hwnd, byte alpha = 0x78, byte r = 0x08, byte g = 0x16, byte b = 0x0E)
+    {
+        var safeAlpha = alpha == 0 ? (byte)1 : alpha;
         var policy = new AccentPolicy
         {
             AccentState = AccentState.AcrylicBlurBehind,
             AccentFlags = 2,
             // Формат 0xAABBGGRR.
-            GradientColor = (alpha << 24) | (0x1A << 16) | (0x0F << 8) | 0x0B
+            GradientColor = (safeAlpha << 24) | (b << 16) | (g << 8) | r
         };
 
+        ApplyAccentPolicy(hwnd, policy);
+    }
+
+    /// <summary>Классическое размытие подложки окна (BlurBehind).</summary>
+    public static void EnableBlurBehind(IntPtr hwnd)
+    {
+        var policy = new AccentPolicy
+        {
+            AccentState = AccentState.BlurBehind,
+            AccentFlags = 2
+        };
+        ApplyAccentPolicy(hwnd, policy);
+    }
+
+    public static void DisableAcrylic(IntPtr hwnd)
+    {
+        ApplyAccentPolicy(hwnd, new AccentPolicy { AccentState = AccentState.Disabled });
+    }
+
+    private static void ApplyAccentPolicy(IntPtr hwnd, AccentPolicy policy)
+    {
         var size = Marshal.SizeOf<AccentPolicy>();
         var ptr = Marshal.AllocHGlobal(size);
         try
@@ -83,26 +124,9 @@ internal static class Native
         }
     }
 
-    public static void DisableAcrylic(IntPtr hwnd)
+    public static void UseImmersiveDarkMode(IntPtr hwnd, bool dark = true)
     {
-        var policy = new AccentPolicy { AccentState = AccentState.Disabled };
-        var size = Marshal.SizeOf<AccentPolicy>();
-        var ptr = Marshal.AllocHGlobal(size);
-        try
-        {
-            Marshal.StructureToPtr(policy, ptr, false);
-            var data = new WindowCompositionAttributeData { Attribute = WcaAccentPolicy, Data = ptr, SizeOfData = size };
-            SetWindowCompositionAttribute(hwnd, ref data);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(ptr);
-        }
-    }
-
-    public static void UseImmersiveDarkMode(IntPtr hwnd)
-    {
-        var enabled = 1;
+        var enabled = dark ? 1 : 0;
         DwmSetWindowAttribute(hwnd, 20, ref enabled, sizeof(int));
     }
 

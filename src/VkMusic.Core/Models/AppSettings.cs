@@ -13,7 +13,7 @@ public sealed class AppSettings
     public string Theme { get; set; } = "glass";
     public string Accent { get; set; } = "#9be56a";
     public string AccentSecondary { get; set; } = "#4ade80";
-    public double WindowOpacity { get; set; } = 1;
+    public double WindowOpacity { get; set; } = 0.72;
     public double PanelOpacity { get; set; } = 0.52;
     public BlurMode BlurMode { get; set; } = BlurMode.Acrylic;
     public double BlurStrength { get; set; } = 28;
@@ -30,6 +30,10 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; }
     public bool AlwaysOnTop { get; set; }
     public string Language { get; set; } = "ru";
+    public string? BackgroundFileName { get; set; }
+    public string BackgroundKind { get; set; } = "none";
+    public double BackgroundOpacity { get; set; } = 0.65;
+    public double BackgroundBlur { get; set; } = 6;
 
     public AppSettings Normalize()
     {
@@ -86,7 +90,7 @@ public sealed class AppSettings
         Accent = NormalizeColor(Accent, "#1b1bff");
         AccentSecondary = NormalizeColor(AccentSecondary, "#ff4d00");
         TintColor = NormalizeColor(TintColor, "#f4f1e9");
-        WindowOpacity = Math.Clamp(WindowOpacity, 0.35, 1);
+        WindowOpacity = Math.Clamp(WindowOpacity, 0.20, 1);
         PanelOpacity = Math.Clamp(PanelOpacity, 0.12, 1);
         BlurStrength = Math.Clamp(BlurStrength, 0, 60);
         GlassSaturation = Math.Clamp(GlassSaturation, 1, 2);
@@ -95,6 +99,14 @@ public sealed class AppSettings
         CrossfadeSec = Math.Clamp(CrossfadeSec, 0, 12);
         CacheLimitMb = Math.Clamp(CacheLimitMb, 128, 51200);
         Density = Density is "compact" or "normal" or "comfortable" ? Density : "normal";
+        BackgroundKind = BackgroundKind is "image" or "video" ? BackgroundKind : "none";
+        if (string.IsNullOrWhiteSpace(BackgroundFileName))
+        {
+            BackgroundFileName = null;
+            BackgroundKind = "none";
+        }
+        BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 1);
+        BackgroundBlur = Math.Clamp(BackgroundBlur, 0, 40);
         if (string.IsNullOrWhiteSpace(FontFamily)) FontFamily = "Segoe UI Variable Display";
         if (string.IsNullOrWhiteSpace(Language)) Language = "ru";
         return this;

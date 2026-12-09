@@ -5,12 +5,17 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using VkMusic.Core.Models;
 using VkMusic.Core.Storage;
+using Color = System.Drawing.Color;
 using Forms = System.Windows.Forms;
 using MessageBox = System.Windows.MessageBox;
 using Application = System.Windows.Application;
+using WpfBrushes = System.Windows.Media.Brushes;
+using WpfColor = System.Windows.Media.Color;
 
 namespace VkMusic.Desktop;
 
@@ -22,6 +27,10 @@ public partial class MainWindow : Window
 
     private readonly string _baseUrl;
     private readonly string _appToken;
+    private double _windowOpacity;
+    private string _blurMode;
+    private string _tintColor;
+    private string _theme;
     private bool _allowClose;
     private bool _webReady;
     private bool _trayHintShown;
@@ -31,12 +40,18 @@ public partial class MainWindow : Window
     private System.Drawing.Icon? _trayIcon;
     private OAuthWindow? _oauth;
 
-    public MainWindow(string baseUrl, string appToken)
+    public MainWindow(string baseUrl, string appToken, AppSettings? initialSettings = null)
     {
         _baseUrl = baseUrl.TrimEnd('/');
         _appToken = appToken;
+        var s = initialSettings ?? new AppSettings().Normalize();
+        _windowOpacity = Math.Clamp(s.WindowOpacity, 0.20, 1.0);
+        _blurMode = s.BlurMode.ToString().ToLowerInvariant();
+        _tintColor = s.TintColor;
+        _theme = s.Theme;
 
         InitializeComponent();
+        Topmost = s.AlwaysOnTop;
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
@@ -69,8 +84,8 @@ public partial class MainWindow : Window
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _handle = new WindowInteropHelper(this).Handle;
-        Native.UseImmersiveDarkMode(_handle);
         Native.RoundCorners(_handle);
+        Native.ExtendGlassFrame(_handle);
 
         _source = HwndSource.FromHwnd(_handle);
         _source?.AddHook(WndProc);
@@ -78,6 +93,84 @@ public partial class MainWindow : Window
         Native.RegisterHotKey(_handle, HotkeyToggle, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x20);
         Native.RegisterHotKey(_handle, HotkeyNext, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x27);
         Native.RegisterHotKey(_handle, HotkeyPrev, Native.ModControl | Native.ModAlt | Native.ModNoRepeat, 0x25);
+
+        ApplyAppearance(_windowOpacity, _blurMode, _tintColor, _theme);
+    }
+
+    private void ApplyAppearance(double opacity, string? blurMode, string? tintColor, string? theme)
+    {
+        _windowOpacity = Math.Clamp(opacity, 0.20, 1.0);
+        if (!string.IsNullOrWhiteSpace(blurMode)) _blurMode = blurMode.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(tintColor)) _tintColor = tintColor.Trim();
+        if (!string.IsNullOrWhiteSpace(theme)) _theme = theme.Trim().ToLowerInvariant();
+
+        // Текст и элементы интерфейса всегда остаются 100% чёткими —
+        // прозрачность управляет только матовым фоном/подложкой окна.
+        Opacity = 1.0;
+
+        if (_handle == IntPtr.Zero) return;
+
+        var isLight = _theme is "frost" or "paper";
+        Native.UseImmersiveDarkMode(_handle, dark: !isLight);
+
+        var (r, g, b) = ResolveThemeTint(_theme, _tintColor);
+
+        if (_blurMode == "off" || _windowOpacity >= 0.995)
+        {
+            Native.DisableAcrylic(_handle);
+            Native.SetBackdrop(_handle, 1);
+            Background = new SolidColorBrush(WpfColor.FromRgb(r, g, b));
+            return;
+        }
+
+        Background = WpfBrushes.Transparent;
+
+        switch (_blurMode)
+        {
+            case "blur":
+                Native.SetBackdrop(_handle, 1);
+                Native.EnableBlurBehind(_handle);
+                break;
+            case "mica":
+                Native.DisableAcrylic(_handle);
+                Native.SetBackdrop(_handle, 2);
+                break;
+            default:
+                Native.SetBackdrop(_handle, 1);
+                // Матовое стекло с видимым просветом: при 20% альфа минимальна (~24), при 95% плотная (~220).
+                var alpha = (byte)Math.Clamp((int)Math.Round((_windowOpacity - 0.12) * 235), 22, 230);
+                Native.EnableAcrylic(_handle, alpha, r, g, b);
+                break;
+        }
+    }
+
+    private static (byte R, byte G, byte B) ResolveThemeTint(string theme, string? tintColor)
+    {
+        return theme switch
+        {
+            "frost" => (0xEE, 0xF4, 0xFF),
+            "paper" => (0xF4, 0xF1, 0xE9),
+            "noir" => (0x0B, 0x0C, 0x10),
+            _ => ParseHex(tintColor, (0x08, 0x16, 0x0E))
+        };
+    }
+
+    private static (byte R, byte G, byte B) ParseHex(string? hex, (byte, byte, byte) fallback)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return fallback;
+        var v = hex.Trim().TrimStart('#');
+        if (v.Length != 6) return fallback;
+        try
+        {
+            return (
+                Convert.ToByte(v[..2], 16),
+                Convert.ToByte(v[2..4], 16),
+                Convert.ToByte(v[4..6], 16));
+        }
+        catch
+        {
+            return fallback;
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -135,7 +228,7 @@ public partial class MainWindow : Window
                 graphics.FillEllipse(gradient, 2, 2, 28, 28);
                 using var hole = new SolidBrush(Color.FromArgb(12, 16, 28));
                 graphics.FillEllipse(hole, 11, 11, 10, 10);
-                using var ring = new Pen(Color.FromArgb(200, 255, 255, 255), 1.2f);
+                using var ring = new System.Drawing.Pen(Color.FromArgb(200, 255, 255, 255), 1.2f);
                 graphics.DrawEllipse(ring, 8, 8, 16, 16);
             }
 
@@ -294,8 +387,17 @@ public partial class MainWindow : Window
                     if (root.TryGetProperty("value", out var opacity) &&
                         opacity.TryGetDouble(out var amount))
                     {
-                        Opacity = Math.Min(1, Math.Max(0.6, amount));
+                        ApplyAppearance(amount, null, null, null);
                     }
+                    break;
+                case "appearance":
+                    var nextOpacity = root.TryGetProperty("opacity", out var opEl) && opEl.TryGetDouble(out var opVal)
+                        ? opVal
+                        : _windowOpacity;
+                    var nextBlur = root.TryGetProperty("blurMode", out var blurEl) ? blurEl.GetString() : null;
+                    var nextTint = root.TryGetProperty("tintColor", out var tintEl) ? tintEl.GetString() : null;
+                    var nextTheme = root.TryGetProperty("theme", out var themeEl) ? themeEl.GetString() : null;
+                    ApplyAppearance(nextOpacity, nextBlur, nextTint, nextTheme);
                     break;
             }
         }

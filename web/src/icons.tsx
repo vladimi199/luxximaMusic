@@ -161,6 +161,18 @@ export const Icon = {
       <path d="M9 4h6l-1 5 4 4H6l4-4-1-5Z" />
       <path d="M12 13v7" />
     </svg>
+  ),
+  user: (p: IconProps) => (
+    <svg aria-hidden="true" {...base(p)}>
+      <circle cx="12" cy="8.5" r="3.8" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  ),
+  link: (p: IconProps) => (
+    <svg aria-hidden="true" {...base(p)}>
+      <path d="M10 13a4.5 4.5 0 0 0 6.4 0l2.1-2.1a4.5 4.5 0 0 0-6.4-6.4L10.8 5.8" />
+      <path d="M14 11a4.5 4.5 0 0 0-6.4 0l-2.1 2.1a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3" />
+    </svg>
   )
 };
 

@@ -1,7 +1,8 @@
 param(
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
-    [string]$Output = "dist/VkMusicDesktop"
+    [string]$Output = "dist/VkMusicDesktop",
+    [switch]$SkipDesktopShortcut
 )
 
 $ErrorActionPreference = "Stop"
@@ -56,7 +57,21 @@ if (Test-Path $dataBackup) {
 Copy-Item (Join-Path $root "run.bat") (Join-Path $outputPath "run.bat") -Force
 Copy-Item (Join-Path $root "README.md") (Join-Path $outputPath "README.md") -Force
 
+$exePath = Join-Path $outputPath "VkMusicDesktop.exe"
+if (-not $SkipDesktopShortcut -and (Test-Path $exePath)) {
+    $desktop = [Environment]::GetFolderPath("Desktop")
+    $shortcutPath = Join-Path $desktop "VK Music Desktop.lnk"
+    $wsh = New-Object -ComObject WScript.Shell
+    $shortcut = $wsh.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = $exePath
+    $shortcut.WorkingDirectory = $outputPath
+    $shortcut.IconLocation = "$exePath,0"
+    $shortcut.Description = "VK Music Desktop"
+    $shortcut.Save()
+    Write-Host "Desktop shortcut created: $shortcutPath" -ForegroundColor Green
+}
+
 $size = [math]::Round(((Get-ChildItem $outputPath -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), 1)
 Write-Host ""
 Write-Host "Done: $outputPath ($size MB)" -ForegroundColor Green
-Write-Host "Run: $outputPath\run.bat" -ForegroundColor Green
+Write-Host "Run: $exePath" -ForegroundColor Green

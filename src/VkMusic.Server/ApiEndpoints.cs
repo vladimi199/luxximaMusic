@@ -450,7 +450,86 @@ public static class ApiEndpoints
             };
             return Results.Ok(new { fonts });
         });
+
+        api.MapGet("/background", (AppState s) =>
+        {
+            var fileName = s.Settings.Current.BackgroundFileName;
+            if (string.IsNullOrWhiteSpace(fileName)) return NotFound("Фон не установлен.");
+            var safeName = Path.GetFileName(fileName);
+            var fullPath = Path.Combine(s.Paths.Root, safeName);
+            if (!File.Exists(fullPath)) return NotFound("Файл фона не найден.");
+            var contentType = ResolveBackgroundContentType(Path.GetExtension(safeName));
+            return Results.File(fullPath, contentType, enableRangeProcessing: true);
+        });
+
+        api.MapPost("/background", async (HttpRequest request, AppState s, CancellationToken ct) =>
+        {
+            if (!request.HasFormContentType)
+                return Bad("Отправьте файл через multipart/form-data.");
+
+            var form = await request.ReadFormAsync(ct);
+            var file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+            if (file is null || file.Length == 0)
+                return Bad("Файл не выбран или пуст.");
+            if (file.Length > 50 * 1024 * 1024)
+                return Bad("Размер файла фона не должен превышать 50 МБ.");
+
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            var kind = ext switch
+            {
+                ".gif" or ".png" or ".jpg" or ".jpeg" or ".webp" => "image",
+                ".mp4" or ".webm" => "video",
+                _ => null
+            };
+            if (kind is null)
+                return Bad("Поддерживаются только GIF, PNG, JPG, WebP, MP4 и WebM.");
+
+            CleanupBackgroundFiles(s.Paths.Root);
+
+            var fileName = $"background-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{ext}";
+            var dest = Path.Combine(s.Paths.Root, fileName);
+            await using (var target = File.Create(dest))
+            {
+                await file.CopyToAsync(target, ct);
+            }
+
+            var updated = s.Settings.Current.Clone();
+            updated.BackgroundFileName = fileName;
+            updated.BackgroundKind = kind;
+            s.Settings.Save(updated);
+            return Results.Ok(s.Settings.Current);
+        });
+
+        api.MapDelete("/background", (AppState s) =>
+        {
+            CleanupBackgroundFiles(s.Paths.Root);
+            var updated = s.Settings.Current.Clone();
+            updated.BackgroundFileName = null;
+            updated.BackgroundKind = "none";
+            s.Settings.Save(updated);
+            return Results.Ok(s.Settings.Current);
+        });
     }
+
+    private static void CleanupBackgroundFiles(string root)
+    {
+        if (!Directory.Exists(root)) return;
+        foreach (var existing in Directory.GetFiles(root, "background-*"))
+        {
+            try { File.Delete(existing); } catch { }
+        }
+    }
+
+    private static string ResolveBackgroundContentType(string ext) => ext.ToLowerInvariant() switch
+    {
+        ".gif" => "image/gif",
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".webp" => "image/webp",
+        ".mp4" => "video/mp4",
+        ".webm" => "video/webm",
+        _ => "application/octet-stream"
+    };
 
     private sealed record LibraryPage(List<Track> Tracks, List<Playlist> Playlists, List<Track> Recommendations, int TotalTracks, int TotalPlaylists);
 

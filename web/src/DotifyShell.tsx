@@ -5,13 +5,15 @@ import { cn, formatTime, plural } from './format';
 import { useApp, usePlayer } from './store';
 import { TrackList, Cover } from './components/TrackList';
 import { NowPlaying } from './components/NowPlaying';
+import { ProfileView } from './panels/Profile';
+import { VkProfileView } from './panels/VkProfile';
 import { SettingsPanel } from './panels/Settings';
 import { Dock } from './components/Dock';
 import { loadLayout, saveLayout, type LayoutState } from './layout';
 import { closeWindow, maximize, minimize, onHostMessage, startDrag } from './bridge';
 import type { CatalogAlbumDetail, MixItem, Playlist, Track } from './types';
 
-type View = 'home' | 'search' | 'library' | 'playlists' | 'mix' | 'player' | 'album' | 'dock' | 'settings';
+type View = 'home' | 'search' | 'library' | 'playlists' | 'mix' | 'player' | 'album' | 'dock' | 'profile' | 'vk' | 'settings';
 
 const NAV: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: 'home', label: 'Главная', icon: 'music' },
@@ -21,6 +23,8 @@ const NAV: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: 'mix', label: 'VK Mix', icon: 'sparkles' },
   { id: 'player', label: 'Плеер', icon: 'play' },
   { id: 'dock', label: 'Стол', icon: 'layout' },
+  { id: 'profile', label: 'Профиль', icon: 'user' },
+  { id: 'vk', label: 'VK', icon: 'link' },
   { id: 'settings', label: 'Настройки', icon: 'settings' }
 ];
 
@@ -44,7 +48,7 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
 }
 
 export function DotifyShell(): React.JSX.Element {
-  const { auth, library, catalog, settings, refreshAuth, toast, toggleLike } = useApp();
+  const { auth, me, library, catalog, settings, refreshAuth, toast, toggleLike } = useApp();
   const player = usePlayer();
   const [view, setView] = useState<View>('home');
   const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
@@ -158,9 +162,35 @@ export function DotifyShell(): React.JSX.Element {
     }
   }, [toast]);
 
+  const hasCustomBg = Boolean(
+    settings.backgroundFileName &&
+      (settings.backgroundKind === 'image' || settings.backgroundKind === 'video')
+  );
+
   return (
-    <div className="dotify-shell">
-      <div className="dotify-bg" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
+    <div className={cn('dotify-shell', hasCustomBg && 'has-custom-bg')}>
+      {hasCustomBg && settings.backgroundFileName ? (
+        <div className="dotify-custom-bg" aria-hidden="true">
+          {settings.backgroundKind === 'video' ? (
+            <video
+              key={settings.backgroundFileName}
+              src={api.backgroundUrl(settings.backgroundFileName)}
+              autoPlay
+              loop
+              muted
+              playsInline
+            />
+          ) : (
+            <img
+              key={settings.backgroundFileName}
+              src={api.backgroundUrl(settings.backgroundFileName)}
+              alt=""
+            />
+          )}
+        </div>
+      ) : (
+        <div className="dotify-bg" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
+      )}
       <div className="dotify-bg-tint" />
 
       <header
@@ -200,9 +230,25 @@ export function DotifyShell(): React.JSX.Element {
           <button type="button" className="nav-search" onClick={() => setView('search')} aria-label="Поиск">
             <Icon.search size={16} />
           </button>
-          <span className="dotify-status">{auth?.demo ? 'демо' : 'online'}</span>
-          <button type="button" className="nav-avatar" onClick={() => setView('settings')} title="Аккаунт">
-            {auth?.user?.photo ? <img src={auth.user.photo} alt="" /> : <span>{auth?.user?.firstName?.[0] ?? 'V'}</span>}
+          <button
+            type="button"
+            className={cn('dotify-status', view === 'vk' && 'active')}
+            onClick={() => setView('vk')}
+            title="Открыть VK-профиль"
+          >
+            {auth?.authenticated && !auth.demo ? 'VK online' : auth?.demo ? 'демо' : 'VK'}
+          </button>
+          <button
+            type="button"
+            className="nav-avatar"
+            onClick={() => setView('profile')}
+            title="Профиль приложения"
+          >
+            {auth?.user?.photo ? (
+              <img src={auth.user.photo} alt="" />
+            ) : (
+              <span>{(me?.user?.displayName?.[0] ?? auth?.user?.firstName?.[0] ?? 'V').toUpperCase()}</span>
+            )}
           </button>
           <div className="dotify-caption">
             <button type="button" onClick={minimize} title="Свернуть"><Icon.minimize size={14} /></button>
@@ -271,6 +317,15 @@ export function DotifyShell(): React.JSX.Element {
               <Dock layout={layout} setLayout={setLayout} />
             </div>
           )}
+
+          {view === 'profile' && (
+            <ProfileView
+              onOpenVk={() => setView('vk')}
+              onOpenSettings={() => setView('settings')}
+            />
+          )}
+
+          {view === 'vk' && <VkProfileView />}
 
           {view === 'settings' && (
             <div className="dotify-embed">

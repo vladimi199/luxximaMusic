@@ -1,5 +1,6 @@
 using VkMusic.Core.Accounts;
 using VkMusic.Core.Catalog;
+using VkMusic.Core.Models;
 
 namespace VkMusic.Server;
 
@@ -21,6 +22,37 @@ public static class AccountEndpoints
                 user,
                 vk = s.Info,
                 vkLinked = user is not null && s.Accounts.GetLinkedVkUserId(user.Id) is not null
+            });
+        });
+
+        api.MapGet("/app/profile", (HttpContext ctx, AppState s) =>
+        {
+            var user = RequireUser(ctx);
+            if (user is null) return Unauthorized();
+
+            var likes = s.Accounts.GetLikes(user.Id);
+            var playlists = s.Accounts.GetPlaylists(user.Id);
+            var events = s.History.Events;
+            var playsCount = events.Count(e => e.Type == PlaybackEventType.Play);
+            var completedCount = events.Count(e => e.Type == PlaybackEventType.Complete);
+            var skipsCount = events.Count(e => e.Type == PlaybackEventType.Skip);
+
+            return Results.Ok(new
+            {
+                user,
+                isDemo = string.Equals(user.Email, "demo@vk.local", StringComparison.OrdinalIgnoreCase),
+                vkLinked = s.Accounts.GetLinkedVkUserId(user.Id) is not null,
+                vk = s.Info,
+                stats = new
+                {
+                    likesCount = likes.Count,
+                    playlistsCount = playlists.Count,
+                    cachedCount = s.Cache.Count,
+                    cachedBytes = s.Cache.SizeBytes,
+                    playsCount,
+                    completedCount,
+                    skipsCount
+                }
             });
         });
 
