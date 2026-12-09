@@ -46,16 +46,16 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'glass',
-  accent: '#9be56a',
-  accentSecondary: '#4ade80',
+  theme: 'dark',
+  accent: '#ffffff',
+  accentSecondary: '#a1a1aa',
   windowOpacity: 0.72,
   panelOpacity: 0.52,
   blurMode: 'acrylic',
   blurStrength: 28,
-  glassSaturation: 1.45,
+  glassSaturation: 1.2,
   texture: true,
-  tintColor: '#0b0f16',
+  tintColor: '#0a0a0c',
   fontFamily: 'Segoe UI Variable Display',
   fontSize: 15,
   density: 'normal',

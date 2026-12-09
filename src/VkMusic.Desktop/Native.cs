@@ -73,7 +73,7 @@ internal static class Native
     }
 
     /// <summary>Акриловое матовое размытие подложки окна (Windows 10/11).</summary>
-    public static void EnableAcrylic(IntPtr hwnd, byte alpha = 0x78, byte r = 0x08, byte g = 0x16, byte b = 0x0E)
+    public static void EnableAcrylic(IntPtr hwnd, byte alpha = 0x78, byte r = 0x0A, byte g = 0x0A, byte b = 0x0C)
     {
         var safeAlpha = alpha == 0 ? (byte)1 : alpha;
         var policy = new AccentPolicy

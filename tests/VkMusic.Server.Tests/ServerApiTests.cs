@@ -92,7 +92,8 @@ public sealed class ServerApiTests : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(mix.GetProperty("queue")[0].GetProperty("reason").GetString()));
 
         var settings = await client.GetFromJsonAsync<JsonElement>("/api/settings");
-        Assert.Equal("#9be56a", settings.GetProperty("accent").GetString());
+        Assert.Equal("dark", settings.GetProperty("theme").GetString());
+        Assert.Equal("#ffffff", settings.GetProperty("accent").GetString());
 
         settings = await (await client.PutAsJsonAsync("/api/settings", new { accent = "#ff0000", windowOpacity = 0.6 }))
             .Content.ReadFromJsonAsync<JsonElement>();

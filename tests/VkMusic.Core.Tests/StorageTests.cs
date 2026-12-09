@@ -47,7 +47,8 @@ public sealed class StorageTests : IDisposable
         var file = System.IO.Path.Combine(_dir.Path, "settings.json");
         var store = new SettingsStore(file);
         var defaults = store.Load();
-        Assert.Equal("#9be56a", defaults.Accent);
+        Assert.Equal("dark", defaults.Theme);
+        Assert.Equal("#ffffff", defaults.Accent);
 
         var changed = store.Load();
         changed.Accent = "#ff0000";
@@ -72,47 +73,57 @@ public sealed class StorageTests : IDisposable
         store.Save(s);
 
         var reset = store.Reset();
-        Assert.Equal("#9be56a", reset.Accent);
-        Assert.Equal("#9be56a", store.Load().Accent);
+        Assert.Equal("dark", reset.Theme);
+        Assert.Equal("#ffffff", reset.Accent);
+        Assert.Equal("#ffffff", store.Load().Accent);
     }
 
     [Fact]
-    public void Settings_NormalizeMigratesLegacyDarkProfileToGlass()
+    public void Settings_NormalizeMigratesLegacyThemesToDarkOrLight()
     {
-        var settings = new AppSettings
-        {
-            Theme = "dark",
-            Accent = "#1e1e1f",
-            PanelOpacity = 1,
-            BlurStrength = 0,
-            BlurMode = BlurMode.Off,
-            FontFamily = "Bahnschrift Light"
-        }.Normalize();
-
-        Assert.Equal("glass", settings.Theme);
-        Assert.Equal("#9be56a", settings.Accent);
-        Assert.Equal("#4ade80", settings.AccentSecondary);
-        Assert.Equal(0.52, settings.PanelOpacity);
-        Assert.Equal(28, settings.BlurStrength);
-        Assert.Equal(BlurMode.Acrylic, settings.BlurMode);
-        Assert.Equal("Segoe UI Variable Display", settings.FontFamily);
-    }
-
-    [Fact]
-    public void Settings_NormalizeKeepsExplicitGlassChoices()
-    {
-        var settings = new AppSettings
+        var fromGlass = new AppSettings
         {
             Theme = "glass",
+            Accent = "#9be56a"
+        }.Normalize();
+
+        Assert.Equal("dark", fromGlass.Theme);
+        Assert.Equal("#ffffff", fromGlass.Accent);
+        Assert.Equal(BlurMode.Acrylic, fromGlass.BlurMode);
+
+        var fromFrost = new AppSettings
+        {
+            Theme = "frost",
+            Accent = "#2f6bff"
+        }.Normalize();
+
+        Assert.Equal("light", fromFrost.Theme);
+    }
+
+    [Fact]
+    public void Settings_NormalizeKeepsExplicitDarkAndLightChoices()
+    {
+        var dark = new AppSettings
+        {
+            Theme = "dark",
             Accent = "#ff0000",
             PanelOpacity = 0.8,
             BlurStrength = 12
         }.Normalize();
 
-        Assert.Equal("glass", settings.Theme);
-        Assert.Equal("#ff0000", settings.Accent);
-        Assert.Equal(0.8, settings.PanelOpacity);
-        Assert.Equal(12, settings.BlurStrength);
+        Assert.Equal("dark", dark.Theme);
+        Assert.Equal("#ff0000", dark.Accent);
+        Assert.Equal(0.8, dark.PanelOpacity);
+        Assert.Equal(12, dark.BlurStrength);
+
+        var light = new AppSettings
+        {
+            Theme = "light",
+            Accent = "#111114"
+        }.Normalize();
+
+        Assert.Equal("light", light.Theme);
+        Assert.Equal("#111114", light.Accent);
     }
 
     [Fact]
@@ -159,7 +170,8 @@ public sealed class StorageTests : IDisposable
         var store = new SettingsStore(file);
         var loaded = store.Load();
 
-        Assert.Equal("#9be56a", loaded.Accent);
+        Assert.Equal("dark", loaded.Theme);
+        Assert.Equal("#ffffff", loaded.Accent);
         Assert.NotEmpty(Directory.GetFiles(_dir.Path, "settings.json.corrupt-*"));
     }
 

@@ -10,16 +10,16 @@ public enum BlurMode
 
 public sealed class AppSettings
 {
-    public string Theme { get; set; } = "glass";
-    public string Accent { get; set; } = "#9be56a";
-    public string AccentSecondary { get; set; } = "#4ade80";
+    public string Theme { get; set; } = "dark";
+    public string Accent { get; set; } = "#ffffff";
+    public string AccentSecondary { get; set; } = "#a1a1aa";
     public double WindowOpacity { get; set; } = 0.72;
     public double PanelOpacity { get; set; } = 0.52;
     public BlurMode BlurMode { get; set; } = BlurMode.Acrylic;
     public double BlurStrength { get; set; } = 28;
-    public double GlassSaturation { get; set; } = 1.45;
+    public double GlassSaturation { get; set; } = 1.2;
     public bool Texture { get; set; } = true;
-    public string TintColor { get; set; } = "#0b0f16";
+    public string TintColor { get; set; } = "#0a0a0c";
     public string FontFamily { get; set; } = "Segoe UI Variable Display";
     public double FontSize { get; set; } = 15;
     public string Density { get; set; } = "normal";
@@ -37,59 +37,28 @@ public sealed class AppSettings
 
     public AppSettings Normalize()
     {
-        // One-time migration: the print edition gave way to the liquid-glass
-        // theme family. An untouched paper profile moves to the glass preset;
-        // the paper preset stays selectable in Settings.
-        var wasDark = Theme == "dark";
+        // Миграция старых пресетов (зелёное стекло / мороз / бумага / нуар) на две базовые темы: dark и light.
+        var wasLegacyGreen = Theme == "glass" || string.Equals(Accent, "#9be56a", StringComparison.OrdinalIgnoreCase);
         Theme = Theme switch
         {
-            "dark" => "glass",
-            "light" => "paper",
-            _ => Theme
+            "glass" or "noir" => "dark",
+            "frost" or "paper" => "light",
+            "dark" or "light" => Theme,
+            _ => "dark"
         };
-        if (wasDark)
+
+        if (wasLegacyGreen)
         {
-            Accent = "#9be56a";
-            AccentSecondary = "#4ade80";
-            PanelOpacity = 0.52;
+            Accent = Theme == "light" ? "#111114" : "#ffffff";
+            AccentSecondary = Theme == "light" ? "#71717a" : "#a1a1aa";
+            TintColor = Theme == "light" ? "#f5f5f7" : "#0a0a0c";
             BlurMode = BlurMode.Acrylic;
-            BlurStrength = 28;
-            GlassSaturation = 1.45;
-            Texture = true;
-            TintColor = "#0b0f16";
-            FontFamily = "Segoe UI Variable Display";
-        }
-        if (Theme == "paper" && Accent == "#1b1bff" && FontFamily == "Candara" && PanelOpacity >= 0.99 && BlurStrength <= 1)
-        {
-            Theme = "glass";
-            Accent = "#9be56a";
-            AccentSecondary = "#4ade80";
-            PanelOpacity = 0.52;
-            BlurMode = BlurMode.Acrylic;
-            BlurStrength = 28;
-            TintColor = "#0b0f16";
-            FontFamily = "Segoe UI Variable Display";
         }
 
-        // Profiles saved by the old acrylic build (purple accent, opaque panels,
-        // zero blur) receive the liquid-glass defaults once. Their theme and
-        // font choices are kept; the sliders stay free afterwards.
-        if (Accent == "#8b5cf6" || Accent == "#6d9cff" || (PanelOpacity >= 0.99 && BlurStrength <= 1 && Theme == "glass"))
-        {
-            Accent = "#9be56a";
-            AccentSecondary = "#4ade80";
-            PanelOpacity = 0.52;
-            BlurMode = BlurMode.Acrylic;
-            BlurStrength = 28;
-            GlassSaturation = 1.45;
-            Texture = true;
-            TintColor = "#0b0f16";
-        }
-
-        Theme = Theme is "paper" or "glass" or "frost" or "noir" ? Theme : "glass";
-        Accent = NormalizeColor(Accent, "#1b1bff");
-        AccentSecondary = NormalizeColor(AccentSecondary, "#ff4d00");
-        TintColor = NormalizeColor(TintColor, "#f4f1e9");
+        Theme = Theme is "dark" or "light" ? Theme : "dark";
+        Accent = NormalizeColor(Accent, Theme == "light" ? "#111114" : "#ffffff");
+        AccentSecondary = NormalizeColor(AccentSecondary, Theme == "light" ? "#71717a" : "#a1a1aa");
+        TintColor = NormalizeColor(TintColor, Theme == "light" ? "#f5f5f7" : "#0a0a0c");
         WindowOpacity = Math.Clamp(WindowOpacity, 0.20, 1);
         PanelOpacity = Math.Clamp(PanelOpacity, 0.12, 1);
         BlurStrength = Math.Clamp(BlurStrength, 0, 60);

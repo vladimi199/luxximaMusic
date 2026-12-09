@@ -8,6 +8,7 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.account-gate')).toBeVisible();
   await page.getByRole('button', { name: /Попробовать демо/ }).click();
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // 1. Страница профиля приложения
   await page.locator('.nav-btn', { hasText: 'Профиль' }).click();
@@ -22,8 +23,13 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.vk-profile-card')).toBeVisible();
   await expect(page.locator('.vk-profile-view input[placeholder*="access_token"]')).toBeVisible();
 
-  // 3. Настройки прозрачности окна (минимум 20%) и матового стекла
+  // 3. Настройки прозрачности окна (минимум 20%), переключение темы и матового стекла
   await page.locator('.nav-btn', { hasText: 'Настройки' }).click();
+  await page.locator('button[data-theme-choice="light"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator('button[data-theme-choice="dark"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
   const opacitySlider = page.locator('input[data-setting="windowOpacity"]');
   await expect(opacitySlider).toBeVisible();
   await expect(opacitySlider).toHaveAttribute('min', '0.2');
@@ -37,6 +43,7 @@ test('профиль приложения, VK-профиль и настройк
   // Перезагрузка подтверждает сохранение настроек
   await page.reload();
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
 
   // 4. Загрузка пользовательского GIF-фона, регулировка прозрачности и размытия, сброс
