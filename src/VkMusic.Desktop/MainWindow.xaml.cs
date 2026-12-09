@@ -57,7 +57,16 @@ public partial class MainWindow : Window
         Loaded += OnLoaded;
         Closing += OnClosing;
         Closed += OnClosed;
-        StateChanged += (_, _) => { };
+        StateChanged += OnWindowStateChanged;
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        // При обычном окне оставляем 6px рамку вокруг WebView2, чтобы края окна
+        // свободно растягивались мышью; на весь экран убираем отступ.
+        RootFrame.Padding = WindowState == WindowState.Maximized
+            ? new Thickness(0)
+            : new Thickness(6);
     }
 
     public void HideToTray(bool silent = false)
@@ -373,8 +382,17 @@ public partial class MainWindow : Window
                 case "drag":
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
-                        try { DragMove(); }
-                        catch (InvalidOperationException) { }
+                        if (_handle == IntPtr.Zero) return;
+                        if (WindowState == WindowState.Maximized)
+                        {
+                            var mouse = Forms.Control.MousePosition;
+                            var ratio = ActualWidth > 0 ? mouse.X / ActualWidth : 0.5;
+                            WindowState = WindowState.Normal;
+                            Left = mouse.X - (RestoreBounds.Width * ratio);
+                            Top = Math.Max(0, mouse.Y - 18);
+                        }
+                        Native.ReleaseCapture();
+                        Native.SendMessage(_handle, Native.WmNclButtonDown, Native.HtCaption, IntPtr.Zero);
                     }), DispatcherPriority.Input);
                     break;
                 case "alwaysOnTop":

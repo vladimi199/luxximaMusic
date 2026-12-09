@@ -16,13 +16,13 @@
         TextOptions.TextFormattingMode="Display">
   <sh:WindowChrome.WindowChrome>
     <sh:WindowChrome CaptionHeight="0"
-                     ResizeBorderThickness="7"
+                     ResizeBorderThickness="8"
                      GlassFrameThickness="-1"
                      CornerRadius="0"
                      UseAeroCaptionButtons="False" />
   </sh:WindowChrome.WindowChrome>
 
-  <Grid>
+  <Border x:Name="RootFrame" Background="Transparent" Padding="6">
     <wv2:WebView2 x:Name="Web" DefaultBackgroundColor="Transparent" />
-  </Grid>
+  </Border>
 </Window>

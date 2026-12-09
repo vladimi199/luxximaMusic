@@ -6505,3 +6505,369 @@ body .dotify-shell.has-custom-bg .dotify-main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ==========================================================================
+   Unified Pill-Rounded Frosted Glass System Across ALL Pages
+   (Home, Search, Library, Playlists, VK Mix, Player, Dock/Стол, Profile, VK, Settings)
+   ========================================================================== */
+
+/* 1. Top Navigation Bar: fix logo color, active icon color, no overlaps */
+body .dotify-shell .dotify-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 6px 12px !important;
+}
+
+body .dotify-shell .nav-brand {
+  color: var(--ink) !important;
+  flex-shrink: 0;
+}
+
+body .dotify-shell .nav-brand svg {
+  color: var(--accent) !important;
+}
+
+body .dotify-shell .top-nav {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+body .dotify-shell .top-nav::-webkit-scrollbar {
+  display: none;
+}
+
+body .dotify-shell .nav-btn {
+  border-radius: 999px !important;
+  padding: 7px 12px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  color: var(--ink-muted) !important;
+}
+
+body .dotify-shell .nav-btn svg {
+  color: currentColor !important;
+}
+
+body .dotify-shell .nav-btn:hover {
+  color: var(--ink) !important;
+  background: color-mix(in srgb, var(--ink) 7%, transparent) !important;
+}
+
+body .dotify-shell .nav-btn.active {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: transparent !important;
+}
+
+body .dotify-shell .nav-btn.active svg {
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .nav-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-shrink: 0 !important;
+}
+
+body .dotify-shell .dotify-status {
+  border-radius: 999px !important;
+  padding: 5px 11px !important;
+  white-space: nowrap !important;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(in srgb, var(--surface-tint) 55%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .dotify-caption {
+  display: flex;
+  gap: 4px;
+}
+
+body .dotify-shell .dotify-caption button {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px !important;
+  display: grid;
+  place-items: center;
+}
+
+body .dotify-shell .dotify-caption button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent) !important;
+}
+
+/* 2. Global Pill Buttons & Rounded Controls Everywhere */
+body .dotify-shell .btn,
+body .dotify-shell button.btn,
+body .dotify-shell .segmented,
+body .dotify-shell .segmented button,
+body .dotify-shell .library-tabs,
+body .dotify-shell .library-tabs button,
+body .dotify-shell .pill-btn {
+  border-radius: 999px !important;
+}
+
+body .dotify-shell .btn {
+  padding: 0 18px;
+  min-height: 38px;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(in srgb, var(--surface-tint) calc(var(--panel-opacity, 0.52) * 85%), transparent) !important;
+  color: var(--ink) !important;
+  backdrop-filter: blur(calc(var(--blur, 28px) * 0.5));
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+body .dotify-shell .btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--line-strong) !important;
+}
+
+body .dotify-shell .btn.primary {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: transparent !important;
+}
+
+body .dotify-shell .btn.ghost {
+  background: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+  color: var(--ink) !important;
+}
+
+body .dotify-shell input[type="text"],
+body .dotify-shell input[type="search"],
+body .dotify-shell input[type="password"],
+body .dotify-shell input[type="number"],
+body .dotify-shell select {
+  border-radius: 999px !important;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(in srgb, var(--surface-tint) calc(var(--panel-opacity, 0.52) * 80%), transparent) !important;
+  color: var(--ink) !important;
+}
+
+/* 3. Unified Rounded Pill Range Sliders (Player, NowPlaying, Mix) */
+body .dotify-shell input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 16%, transparent) !important;
+  outline: none;
+  cursor: pointer;
+}
+
+body .dotify-shell input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent) !important;
+  border: 2px solid var(--surface-tint);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+/* 4. Home Hero + Halftone Dot-Matrix Motion Cloud */
+.home-intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 18px;
+}
+
+.home-motion-wrap {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dot-motion-canvas {
+  width: 340px;
+  height: 190px;
+  display: block;
+}
+
+@media (max-width: 960px) {
+  .home-motion-wrap {
+    display: none;
+  }
+}
+
+/* Home Hero & VK Mix Hero: unified frosted glass card (no opaque dark gray slab!) */
+body .dotify-shell .home-hero,
+body .dotify-shell .mix-hero,
+body .dotify-shell .playlist-hero,
+body .dotify-shell .album-hero,
+body .dotify-shell .player-stage,
+body .dotify-shell .player-queue-card,
+body .dotify-shell .track-card,
+body .dotify-shell .playlist-card,
+body .dotify-shell .artist-card,
+body .dotify-shell .album-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 86%),
+    transparent
+  ) !important;
+  backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.2)) !important;
+  -webkit-backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.2)) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+body .dotify-shell .home-hero h3,
+body .dotify-shell .home-hero p,
+body .dotify-shell .mix-hero h2,
+body .dotify-shell .mix-hero p,
+body .dotify-shell .dotify-kicker,
+body .dotify-shell .home-intro h2,
+body .dotify-shell .home-greeting,
+body .dotify-shell .home-sub,
+body .dotify-shell .home-section-head h3 {
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .home-hero p,
+body .dotify-shell .mix-hero p,
+body .dotify-shell .home-sub,
+body .dotify-shell .dotify-kicker {
+  color: var(--ink-muted) !important;
+}
+
+/* 5. Bottom NowPlaying Bar: rounded play/pause button & unified glass */
+body .dotify-shell .now-bar .icon-btn,
+body .dotify-shell .player-controls .icon-btn {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+}
+
+body .dotify-shell .now-bar .icon-btn.primary,
+body .dotify-shell .now-bar .play-btn,
+body .dotify-shell .player-controls .play-btn {
+  border-radius: 999px !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .now-bar .icon-btn.primary svg,
+body .dotify-shell .now-bar .play-btn svg,
+body .dotify-shell .player-controls .play-btn svg {
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .track-row,
+body .dotify-shell .mix-card-row {
+  border-radius: 14px !important;
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .track-row:hover,
+body .dotify-shell .mix-card-row:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+}
+
+/* 6. Dock / «Стол»: completely replace legacy red square print-style panels
+      with unified rounded frosted glass cards! */
+body .dotify-shell .dotify-dock,
+body .dotify-shell .dock-split {
+  background: transparent !important;
+  gap: 10px !important;
+}
+
+body .dotify-shell .dock-group,
+body .dotify-shell .dock-float {
+  border-radius: 20px !important;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 88%),
+    transparent
+  ) !important;
+  backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.2)) !important;
+  -webkit-backdrop-filter: blur(var(--blur, 28px)) saturate(var(--glass-sat, 1.2)) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  overflow: hidden !important;
+}
+
+body .dotify-shell .dock-tabs {
+  background: color-mix(in srgb, var(--surface-tint) 60%, transparent) !important;
+  border-bottom: 1px solid var(--glass-border) !important;
+  padding: 6px 8px !important;
+  gap: 6px !important;
+}
+
+body .dotify-shell .dock-tab {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+  padding: 4px 12px !important;
+}
+
+body .dotify-shell .dock-tab.active {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .dock-group .panel,
+body .dotify-shell .dock-group .panel-header,
+body .dotify-shell .dock-group .mix-panel,
+body .dotify-shell .dock-group .mix-controls,
+body .dotify-shell .dock-group .mix-head,
+body .dotify-shell .dock-group .library-panel,
+body .dotify-shell .dock-group .search-panel,
+body .dotify-shell .dock-group .playlists-panel {
+  background: transparent !important;
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+}
+
+body .dotify-shell .dock-group .panel-title,
+body .dotify-shell .dock-group .panel-header h2,
+body .dotify-shell .dock-group .mix-panel .muted,
+body .dotify-shell .dock-group .mix-panel label,
+body .dotify-shell .dock-group .mix-panel span {
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .dock-group .segmented {
+  background: color-mix(in srgb, var(--ink) 8%, transparent) !important;
+  border: 1px solid var(--glass-border) !important;
+  padding: 3px !important;
+}
+
+body .dotify-shell .dock-group .segmented button {
+  background: transparent !important;
+  color: var(--ink-muted) !important;
+  border: 0 !important;
+}
+
+body .dotify-shell .dock-group .segmented button.active {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .dock-group .search-box,
+body .dotify-shell .dock-group .filter-box {
+  border-radius: 999px !important;
+  border: 1px solid var(--glass-border) !important;
+  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
+}
+
+body .dotify-shell .dock-group .search-box input,
+body .dotify-shell .dock-group .filter-box input {
+  border: 0 !important;
+  background: transparent !important;
+}

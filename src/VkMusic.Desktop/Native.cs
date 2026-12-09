@@ -65,6 +65,15 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern bool DestroyIcon(IntPtr handle);
 
+    [DllImport("user32.dll")]
+    public static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    public const int WmNclButtonDown = 0x00A1;
+    public static readonly IntPtr HtCaption = new(2);
+
     /// <summary>Расширяет стеклянную рамку DWM на всю клиентскую область окна.</summary>
     public static void ExtendGlassFrame(IntPtr hwnd)
     {

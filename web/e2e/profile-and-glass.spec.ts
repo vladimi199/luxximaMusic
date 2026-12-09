@@ -9,6 +9,7 @@ test('профиль приложения, VK-профиль и настройк
   await page.getByRole('button', { name: /Попробовать демо/ }).click();
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.dot-motion-canvas')).toBeVisible();
 
   // 1. Страница профиля приложения
   await page.locator('.nav-btn', { hasText: 'Профиль' }).click();
@@ -44,6 +45,7 @@ test('профиль приложения, VK-профиль и настройк
   await page.reload();
   await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.dot-motion-canvas')).toBeVisible();
   await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
 
   // 4. Загрузка пользовательского GIF-фона, регулировка прозрачности и размытия, сброс
