@@ -1,7 +1,151 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../icons';
 import { cn, formatTime } from '../format';
 import type { Track } from '../types';
+
+interface HalftoneDot {
+  cx: number;
+  cy: number;
+  r: number;
+  fill: string;
+  opacity: number;
+  layer: 0 | 1;
+}
+
+interface SampledHalftone {
+  bg: string;
+  dots: HalftoneDot[];
+}
+
+const sampledCache = new Map<string, SampledHalftone | 'miss'>();
+const inflightLoads = new Map<string, Promise<SampledHalftone | 'miss'>>();
+
+function buildCoverApiUrl(track?: (Pick<Track, 'photo' | 'title' | 'artist'> & { isDemo?: boolean }) | null): string | null {
+  if (!track || track.isDemo) return null;
+  const params = new URLSearchParams();
+  if (track.photo) {
+    params.set('url', track.photo);
+  } else {
+    const artist = (track.artist ?? '').trim();
+    const title = (track.title ?? '').trim();
+    if (!artist && !title) return null;
+    if (artist) params.set('artist', artist);
+    if (title) params.set('title', title);
+  }
+  return `/api/cover?${params.toString()}`;
+}
+
+function sampleImageToHalftone(url: string, grid: number): Promise<SampledHalftone | 'miss'> {
+  const cacheKey = `${url}::${grid}`;
+  const existing = sampledCache.get(cacheKey);
+  if (existing) return Promise.resolve(existing);
+
+  const pending = inflightLoads.get(cacheKey);
+  if (pending) return pending;
+
+  const task = new Promise<SampledHalftone | 'miss'>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = grid;
+        canvas.height = grid;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          sampledCache.set(cacheKey, 'miss');
+          resolve('miss');
+          return;
+        }
+        ctx.drawImage(img, 0, 0, grid, grid);
+        const data = ctx.getImageData(0, 0, grid, grid).data;
+
+        let lumSum = 0;
+        const total = grid * grid;
+        for (let i = 0; i < data.length; i += 4) {
+          lumSum += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        }
+        const avgLum = lumSum / total;
+        const isDarkCover = avgLum < 0.48;
+        const bg = isDarkCover ? '#121216' : '#f4f4f6';
+
+        const step = 100 / grid;
+        const maxR = step * 0.46;
+        const minR = step * 0.14;
+        const dots: HalftoneDot[] = [];
+
+        for (let row = 0; row < grid; row++) {
+          const cy = row * step + step * 0.5;
+          for (let col = 0; col < grid; col++) {
+            const cx = col * step + step * 0.5;
+            const idx = (row * grid + col) * 4;
+            const rCh = data[idx];
+            const gCh = data[idx + 1];
+            const bCh = data[idx + 2];
+            const lum = (0.299 * rCh + 0.587 * gCh + 0.114 * bCh) / 255;
+
+            // На тёмной подложке крупнее яркие точки, на светлой — тёмные/насыщенные
+            const weight = isDarkCover ? Math.max(0.18, lum) : Math.max(0.18, 1 - lum * 0.85);
+            const r = minR + weight * (maxR - minR);
+
+            dots.push({
+              cx: Number(cx.toFixed(2)),
+              cy: Number(cy.toFixed(2)),
+              r: Number(r.toFixed(2)),
+              fill: `rgb(${rCh},${gCh},${bCh})`,
+              opacity: Number((0.45 + weight * 0.55).toFixed(2)),
+              layer: (row + col) % 2 === 0 ? 0 : 1
+            });
+          }
+        }
+
+        const result: SampledHalftone = { bg, dots };
+        sampledCache.set(cacheKey, result);
+        resolve(result);
+      } catch {
+        sampledCache.set(cacheKey, 'miss');
+        resolve('miss');
+      }
+    };
+    img.onerror = () => {
+      sampledCache.set(cacheKey, 'miss');
+      resolve('miss');
+    };
+    img.src = url;
+  }).finally(() => {
+    inflightLoads.delete(cacheKey);
+  });
+
+  inflightLoads.set(cacheKey, task);
+  return task;
+}
+
+function HalftoneSvg({ bg, dots }: SampledHalftone): React.JSX.Element {
+  return (
+    <svg
+      className="dot-cover-svg"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="xMidYMid slice"
+      style={{ background: bg }}
+      aria-hidden="true"
+    >
+      <g className="dot-cover-layer layer-a">
+        {dots
+          .filter((d) => d.layer === 0)
+          .map((d, idx) => (
+            <circle key={idx} cx={d.cx} cy={d.cy} r={d.r} fill={d.fill} fillOpacity={d.opacity} />
+          ))}
+      </g>
+      <g className="dot-cover-layer layer-b">
+        {dots
+          .filter((d) => d.layer === 1)
+          .map((d, idx) => (
+            <circle key={idx} cx={d.cx} cy={d.cy} r={d.r} fill={d.fill} fillOpacity={d.opacity} />
+          ))}
+      </g>
+    </svg>
+  );
+}
 
 const DOT_PALETTES = [
   { bg: '#f4f4f6', dotA: '#18181b', dotB: '#71717a', dotC: '#a1a1aa' },
@@ -115,24 +259,52 @@ export function Cover({
   size = 44,
   className
 }: {
-  track?: Pick<Track, 'photo' | 'title' | 'genre' | 'artist'> | null;
+  track?: Pick<Track, 'photo' | 'title' | 'genre' | 'artist'> & { isDemo?: boolean } | null;
   size?: number;
   className?: string;
 }): React.JSX.Element {
   const seedText = `${track?.title ?? 'track'}|${track?.artist ?? 'artist'}|${track?.genre ?? ''}`;
-  const hasPhoto = Boolean(track?.photo);
+  const coverUrl = buildCoverApiUrl(track);
+  const grid = size >= 110 ? 18 : size >= 52 ? 14 : 10;
+  const cacheKey = coverUrl ? `${coverUrl}::${grid}` : null;
+
+  const [sampled, setSampled] = useState<SampledHalftone | null>(() => {
+    if (!cacheKey) return null;
+    const hit = sampledCache.get(cacheKey);
+    return hit && hit !== 'miss' ? hit : null;
+  });
+
+  useEffect(() => {
+    if (!coverUrl || !cacheKey) {
+      setSampled(null);
+      return;
+    }
+    const hit = sampledCache.get(cacheKey);
+    if (hit) {
+      setSampled(hit === 'miss' ? null : hit);
+      return;
+    }
+
+    let alive = true;
+    void sampleImageToHalftone(coverUrl, grid).then((result) => {
+      if (alive) setSampled(result === 'miss' ? null : result);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [coverUrl, cacheKey, grid]);
 
   return (
     <div
-      className={cn('cover', hasPhoto ? 'has-photo' : 'is-dot-cover', className)}
+      className={cn('cover is-dot-cover', sampled && 'has-real-halftone', className)}
       style={{
         width: size,
         height: size
       }}
       aria-hidden
     >
-      {hasPhoto ? (
-        <img className="cover-img" src={track!.photo!} alt="" loading="lazy" />
+      {sampled ? (
+        <HalftoneSvg bg={sampled.bg} dots={sampled.dots} />
       ) : (
         <DotArtwork seedText={seedText} size={size} />
       )}

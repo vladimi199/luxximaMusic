@@ -451,6 +451,18 @@ public static class ApiEndpoints
             return Results.Ok(new { fonts });
         });
 
+        api.MapGet("/cover", async (string? artist, string? title, string? url, HttpContext ctx, AppState s, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(artist) && string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(url))
+                return Bad("Укажите artist/title или url обложки.");
+
+            var art = await s.Covers.GetCoverAsync(artist, title, url, ct);
+            if (art is null) return NotFound("Обложка не найдена.");
+
+            ctx.Response.Headers.CacheControl = "public, max-age=604800";
+            return Results.File(art.Value.Bytes, art.Value.ContentType);
+        });
+
         api.MapGet("/background", (AppState s) =>
         {
             var fileName = s.Settings.Current.BackgroundFileName;
