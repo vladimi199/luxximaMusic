@@ -3,18 +3,9 @@ import { Icon } from '../icons';
 import { cn, formatTime } from '../format';
 import type { Track } from '../types';
 
-interface HalftoneDot {
-  cx: number;
-  cy: number;
-  r: number;
-  fill: string;
-  opacity: number;
-  layer: 0 | 1;
-}
-
 interface SampledHalftone {
   bg: string;
-  dots: HalftoneDot[];
+  dotDataUrl: string;
 }
 
 const sampledCache = new Map<string, SampledHalftone | 'miss'>();
@@ -48,17 +39,17 @@ function sampleImageToHalftone(url: string, grid: number): Promise<SampledHalfto
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const canvas = document.createElement('canvas');
-        canvas.width = grid;
-        canvas.height = grid;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (!ctx) {
+        const sampleCanvas = document.createElement('canvas');
+        sampleCanvas.width = grid;
+        sampleCanvas.height = grid;
+        const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+        if (!sctx) {
           sampledCache.set(cacheKey, 'miss');
           resolve('miss');
           return;
         }
-        ctx.drawImage(img, 0, 0, grid, grid);
-        const data = ctx.getImageData(0, 0, grid, grid).data;
+        sctx.drawImage(img, 0, 0, grid, grid);
+        const data = sctx.getImageData(0, 0, grid, grid).data;
 
         let lumSum = 0;
         const total = grid * grid;
@@ -67,12 +58,24 @@ function sampleImageToHalftone(url: string, grid: number): Promise<SampledHalfto
         }
         const avgLum = lumSum / total;
         const isDarkCover = avgLum < 0.48;
-        const bg = isDarkCover ? '#121216' : '#f4f4f6';
+        const bg = isDarkCover ? '#101014' : '#f4f4f6';
 
-        const step = 100 / grid;
-        const maxR = step * 0.46;
-        const minR = step * 0.14;
-        const dots: HalftoneDot[] = [];
+        // Рендерим чёткую HiDPI halftone-матрицу один раз в PNG DataURL —
+        // и обложка остаётся отлично читаемой, и точки идеально резкие.
+        const outSize = grid * 10;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outSize;
+        outCanvas.height = outSize;
+        const ctx = outCanvas.getContext('2d');
+        if (!ctx) {
+          sampledCache.set(cacheKey, 'miss');
+          resolve('miss');
+          return;
+        }
+
+        const step = outSize / grid;
+        const maxR = step * 0.45;
+        const minR = step * 0.2;
 
         for (let row = 0; row < grid; row++) {
           const cy = row * step + step * 0.5;
@@ -84,22 +87,20 @@ function sampleImageToHalftone(url: string, grid: number): Promise<SampledHalfto
             const bCh = data[idx + 2];
             const lum = (0.299 * rCh + 0.587 * gCh + 0.114 * bCh) / 255;
 
-            // На тёмной подложке крупнее яркие точки, на светлой — тёмные/насыщенные
-            const weight = isDarkCover ? Math.max(0.18, lum) : Math.max(0.18, 1 - lum * 0.85);
-            const r = minR + weight * (maxR - minR);
+            const weight = isDarkCover ? 0.25 + lum * 0.75 : 0.25 + (1 - lum * 0.75);
+            const radius = minR + weight * (maxR - minR);
 
-            dots.push({
-              cx: Number(cx.toFixed(2)),
-              cy: Number(cy.toFixed(2)),
-              r: Number(r.toFixed(2)),
-              fill: `rgb(${rCh},${gCh},${bCh})`,
-              opacity: Number((0.45 + weight * 0.55).toFixed(2)),
-              layer: (row + col) % 2 === 0 ? 0 : 1
-            });
+            ctx.fillStyle = `rgb(${rCh},${gCh},${bCh})`;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
 
-        const result: SampledHalftone = { bg, dots };
+        const result: SampledHalftone = {
+          bg,
+          dotDataUrl: outCanvas.toDataURL('image/png')
+        };
         sampledCache.set(cacheKey, result);
         resolve(result);
       } catch {
@@ -118,33 +119,6 @@ function sampleImageToHalftone(url: string, grid: number): Promise<SampledHalfto
 
   inflightLoads.set(cacheKey, task);
   return task;
-}
-
-function HalftoneSvg({ bg, dots }: SampledHalftone): React.JSX.Element {
-  return (
-    <svg
-      className="dot-cover-svg"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="xMidYMid slice"
-      style={{ background: bg }}
-      aria-hidden="true"
-    >
-      <g className="dot-cover-layer layer-a">
-        {dots
-          .filter((d) => d.layer === 0)
-          .map((d, idx) => (
-            <circle key={idx} cx={d.cx} cy={d.cy} r={d.r} fill={d.fill} fillOpacity={d.opacity} />
-          ))}
-      </g>
-      <g className="dot-cover-layer layer-b">
-        {dots
-          .filter((d) => d.layer === 1)
-          .map((d, idx) => (
-            <circle key={idx} cx={d.cx} cy={d.cy} r={d.r} fill={d.fill} fillOpacity={d.opacity} />
-          ))}
-      </g>
-    </svg>
-  );
 }
 
 const DOT_PALETTES = [
@@ -265,7 +239,7 @@ export function Cover({
 }): React.JSX.Element {
   const seedText = `${track?.title ?? 'track'}|${track?.artist ?? 'artist'}|${track?.genre ?? ''}`;
   const coverUrl = buildCoverApiUrl(track);
-  const grid = size >= 110 ? 18 : size >= 52 ? 14 : 10;
+  const grid = size >= 110 ? 28 : size >= 52 ? 20 : 14;
   const cacheKey = coverUrl ? `${coverUrl}::${grid}` : null;
 
   const [sampled, setSampled] = useState<SampledHalftone | null>(() => {
@@ -299,12 +273,16 @@ export function Cover({
       className={cn('cover is-dot-cover', sampled && 'has-real-halftone', className)}
       style={{
         width: size,
-        height: size
+        height: size,
+        background: sampled?.bg
       }}
       aria-hidden
     >
-      {sampled ? (
-        <HalftoneSvg bg={sampled.bg} dots={sampled.dots} />
+      {sampled && coverUrl ? (
+        <>
+          <img className="cover-img cover-underlay" src={coverUrl} alt="" loading="lazy" />
+          <img className="cover-img cover-halftone-dots" src={sampled.dotDataUrl} alt="" />
+        </>
       ) : (
         <DotArtwork seedText={seedText} size={size} />
       )}
