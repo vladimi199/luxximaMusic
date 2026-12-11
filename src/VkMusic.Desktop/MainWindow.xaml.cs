@@ -223,29 +223,30 @@ public partial class MainWindow : Window
     {
         try
         {
-            using var bitmap = new Bitmap(32, 32);
-            using (var graphics = Graphics.FromImage(bitmap))
+            var exePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
             {
-                graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using var gradient = new System.Drawing.Drawing2D.LinearGradientBrush(
-                    new Rectangle(0, 0, 32, 32),
-                    Color.FromArgb(139, 92, 246),
-                    Color.FromArgb(34, 211, 238),
-                    45f);
-                graphics.FillEllipse(gradient, 2, 2, 28, 28);
-                using var hole = new SolidBrush(Color.FromArgb(12, 16, 28));
-                graphics.FillEllipse(hole, 11, 11, 10, 10);
-                using var ring = new System.Drawing.Pen(Color.FromArgb(200, 255, 255, 255), 1.2f);
-                graphics.DrawEllipse(ring, 8, 8, 16, 16);
+                _trayIcon = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
             }
 
-            var handle = bitmap.GetHicon();
-            using (var temporary = System.Drawing.Icon.FromHandle(handle))
+            if (_trayIcon is null)
             {
-                _trayIcon = (System.Drawing.Icon)temporary.Clone();
-            }
+                using var bitmap = new Bitmap(32, 32);
+                using (var graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using var brush = new SolidBrush(Color.FromArgb(255, 182, 152, 152));
+                    graphics.FillEllipse(brush, 4, 4, 24, 24);
+                }
 
-            Native.DestroyIcon(handle);
+                var handle = bitmap.GetHicon();
+                using (var temporary = System.Drawing.Icon.FromHandle(handle))
+                {
+                    _trayIcon = (System.Drawing.Icon)temporary.Clone();
+                }
+
+                Native.DestroyIcon(handle);
+            }
 
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("Открыть", null, (_, _) => RestoreFromTray());
