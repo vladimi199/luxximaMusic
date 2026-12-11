@@ -102,8 +102,46 @@ public sealed class VkApiClient
 
         using var doc = await CallAsync("audio.getPlaylistById", parameters, ct: ct).ConfigureAwait(false);
         var response = doc.RootElement.GetProperty("response");
-        if (response.TryGetProperty("playlist", out var playlist)) return MapPlaylist(playlist);
-        return MapPlaylist(response);
+        var playlistEl = response.TryGetProperty("playlist", out var nested) && nested.ValueKind == JsonValueKind.Object
+            ? nested
+            : response;
+        var mapped = MapPlaylist(playlistEl);
+
+        if (mapped.Tracks.Count == 0)
+        {
+            var targetOwner = mapped.OwnerId != 0 ? mapped.OwnerId : ownerId;
+            var targetId = mapped.Id != 0 ? mapped.Id : playlistId;
+            var targetKey = !string.IsNullOrWhiteSpace(mapped.AccessKey) ? mapped.AccessKey : accessKey;
+
+            // Для добавленных/подписных плейлистов треки могут храниться по original
+            if (playlistEl.TryGetProperty("original", out var orig) && orig.ValueKind == JsonValueKind.Object)
+            {
+                var origOwner = GetLong(orig, "owner_id");
+                var origId = GetLong(orig, "playlist_id");
+                var origKey = GetString(orig, "access_key");
+                if (origOwner != 0 && origId != 0)
+                {
+                    targetOwner = origOwner;
+                    targetId = origId;
+                    if (!string.IsNullOrWhiteSpace(origKey)) targetKey = origKey;
+                }
+            }
+
+            var audioParams = new List<KeyValuePair<string, string?>>
+            {
+                new("owner_id", targetOwner.ToString()),
+                new("album_id", targetId.ToString()),
+                new("count", "200")
+            };
+            if (!string.IsNullOrWhiteSpace(targetKey)) audioParams.Add(new("access_key", targetKey));
+
+            using var audioDoc = await CallAsync("audio.get", audioParams, ct: ct).ConfigureAwait(false);
+            var tracks = MapAudioItems(audioDoc.RootElement.GetProperty("response"));
+            mapped.Tracks.AddRange(tracks);
+            if (mapped.Count == 0) mapped.Count = tracks.Count;
+        }
+
+        return mapped;
     }
 
     public async Task<IReadOnlyList<Track>> GetRecommendationsAsync(int offset = 0, int count = 50, CancellationToken ct = default)

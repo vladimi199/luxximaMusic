@@ -144,8 +144,10 @@ public static class ApiEndpoints
 
             try
             {
-                var (ownerId, playlistId) = SplitKey(id, session.UserId);
-                var playlist = await s.Client(session).GetPlaylistAsync(ownerId, playlistId, null, ct);
+                var (ownerId, playlistId, accessKey) = SplitPlaylistKey(id, session.UserId);
+                var playlist = await s.Client(session).GetPlaylistAsync(ownerId, playlistId, accessKey, ct);
+                foreach (var track in playlist.Tracks)
+                    track.Cached = s.Cache.Contains(track.Key);
                 return Results.Ok(playlist);
             }
             catch (VkApiException ex)
@@ -605,6 +607,20 @@ public static class ApiEndpoints
         response.EnsureSuccessStatusCode();
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         return await s.Cache.SaveAsync(track.Key, stream, ct);
+    }
+
+    private static (long OwnerId, long PlaylistId, string? AccessKey) SplitPlaylistKey(string key, long fallbackOwner)
+    {
+        var parts = key.Split('_', 3);
+        if (parts.Length >= 2 &&
+            long.TryParse(parts[0], out var owner) &&
+            long.TryParse(parts[1], out var playlistId))
+        {
+            var accessKey = parts.Length == 3 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2] : null;
+            return (owner, playlistId, accessKey);
+        }
+
+        return (fallbackOwner, long.TryParse(key, out var single) ? single : 0, null);
     }
 
     private static (long OwnerId, long Id) SplitKey(string key, long fallbackOwner)

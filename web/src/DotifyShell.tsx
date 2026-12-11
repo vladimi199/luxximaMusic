@@ -54,6 +54,8 @@ export function DotifyShell(): React.JSX.Element {
   const [view, setView] = useState<View>('home');
   const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
   const [playlist, setPlaylist] = useState<Playlist | null>(null);
+  const [playlistLoading, setPlaylistLoading] = useState(false);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);
   const [layout, setLayout] = useState<LayoutState>(() => loadLayout());
   const [mix, setMix] = useState<MixItem[]>([]);
   const [mixLoading, setMixLoading] = useState(false);
@@ -84,12 +86,30 @@ export function DotifyShell(): React.JSX.Element {
   }, [toast]);
 
   useEffect(() => {
-    if (!selectedPlaylist) { setPlaylist(null); return; }
+    if (!selectedPlaylist) {
+      setPlaylist(null);
+      setPlaylistLoading(false);
+      setPlaylistError(null);
+      return;
+    }
     let alive = true;
+    setPlaylist(null);
+    setPlaylistLoading(true);
+    setPlaylistError(null);
     api.playlist(selectedPlaylist)
-      .then((data) => { if (alive) setPlaylist(data); })
+      .then((data) => {
+        if (alive) {
+          setPlaylist(data);
+          setPlaylistLoading(false);
+        }
+      })
       .catch((error: unknown) => {
-        toast(error instanceof Error ? error.message : 'Не удалось открыть плейлист', 'error');
+        if (alive) {
+          const message = error instanceof Error ? error.message : 'Не удалось открыть плейлист';
+          setPlaylistError(message);
+          setPlaylistLoading(false);
+          toast(message, 'error');
+        }
       });
     return () => { alive = false; };
   }, [selectedPlaylist, toast]);
@@ -287,8 +307,9 @@ export function DotifyShell(): React.JSX.Element {
             selectedPlaylist ? (
               <PlaylistView
                 playlist={playlist}
-                loading={!playlist}
-                onBack={() => { setSelectedPlaylist(null); setPlaylist(null); }}
+                loading={playlistLoading}
+                error={playlistError}
+                onBack={() => { setSelectedPlaylist(null); setPlaylist(null); setPlaylistError(null); }}
                 onPlay={play}
               />
             ) : (
@@ -874,14 +895,18 @@ function PlaylistsView({ onOpen }: { onOpen: (key: string) => void }): React.JSX
 function PlaylistView({
   playlist,
   loading,
+  error,
   onBack,
   onPlay
 }: {
   playlist: Playlist | null;
   loading: boolean;
+  error: string | null;
   onBack: () => void;
   onPlay: (tracks: Track[], index?: number, label?: string) => void;
 }): React.JSX.Element {
+  const { likes, toggleLike } = useApp();
+  const player = usePlayer();
   const tracks = playlist?.tracks ?? [];
   return (
     <div className="view-stack">
@@ -897,7 +922,7 @@ function PlaylistView({
             <div>
               <span className="dotify-kicker">Плейлист</span>
               <h2>{playlist.title}</h2>
-              <p>{playlist.description || `${playlist.count} треков`}</p>
+              <p>{playlist.description || `${tracks.length || playlist.count} треков`}</p>
               <button
                 type="button"
                 className="btn primary"
@@ -910,12 +935,16 @@ function PlaylistView({
           </div>
           <TrackList
             tracks={tracks}
+            activeKey={player.current?.key}
+            playing={player.playing}
             onPlay={(_, index) => onPlay(tracks, index, playlist.title)}
+            onLike={(track) => void toggleLike(track.key)}
+            likedKeys={likes}
             emptyText="В этом плейлисте нет доступных треков"
           />
         </>
       ) : (
-        <div className="empty-state">Плейлист не загрузился</div>
+        <div className="empty-state">{error || 'Плейлист не загрузился'}</div>
       )}
     </div>
   );
