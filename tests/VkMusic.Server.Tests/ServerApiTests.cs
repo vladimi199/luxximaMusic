@@ -234,6 +234,14 @@ public sealed class ServerApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
     }
 
+    [Fact]
+    public async Task Cover_WithoutQuery_Returns400()
+    {
+        var client = Client();
+        var resp = await client.GetAsync("/api/cover");
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+    }
+
     public void Dispose()
     {
         _factory.Dispose();

@@ -41,6 +41,7 @@ public sealed class AppState
         Mix = new MixEngine();
         Accounts = new AccountStore(Paths.DatabaseFile);
         Ia = new InternetArchiveCatalog(Http);
+        Covers = new CoverArtService(Http, Paths.Cache);
         _session = Vault.Load();
         if (_session is not null && _session.IsDemo) _session = null;
     }
@@ -59,6 +60,7 @@ public sealed class AppState
     public MixEngine Mix { get; }
     public AccountStore Accounts { get; }
     public InternetArchiveCatalog Ia { get; }
+    public CoverArtService Covers { get; }
     public List<Playlist> DemoPlaylists { get; } = DemoCatalog.CreatePlaylists();
 
     public AuthSession? Session
