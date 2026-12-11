@@ -22,11 +22,7 @@ const NAV: { id: View; label: string; icon: keyof typeof Icon }[] = [
   { id: 'library', label: 'Библиотека', icon: 'disc' },
   { id: 'playlists', label: 'Плейлисты', icon: 'queue' },
   { id: 'mix', label: 'VK Mix', icon: 'sparkles' },
-  { id: 'player', label: 'Плеер', icon: 'play' },
-  { id: 'dock', label: 'Стол', icon: 'layout' },
-  { id: 'profile', label: 'Профиль', icon: 'user' },
-  { id: 'vk', label: 'VK', icon: 'link' },
-  { id: 'settings', label: 'Настройки', icon: 'settings' }
+  { id: 'player', label: 'Плеер', icon: 'play' }
 ];
 
 function greeting(): string {
@@ -59,6 +55,7 @@ export function DotifyShell(): React.JSX.Element {
   const [layout, setLayout] = useState<LayoutState>(() => loadLayout());
   const [mix, setMix] = useState<MixItem[]>([]);
   const [mixLoading, setMixLoading] = useState(false);
+  const [mixSource, setMixSource] = useState<'mixed' | 'likes' | 'vk'>('mixed');
   const [album] = useState<CatalogAlbumDetail | null>(null);
 
   const art = player.current?.photo
@@ -161,17 +158,18 @@ export function DotifyShell(): React.JSX.Element {
     player.playQueue(tracks, index, label);
   }, [player]);
 
-  const buildMix = useCallback(async (novelty: number) => {
+  const buildMix = useCallback(async (novelty: number, source: 'mixed' | 'likes' | 'vk' = mixSource) => {
+    setMixSource(source);
     setMixLoading(true);
     try {
-      const result = await api.mix(40, novelty, Math.floor(Math.random() * 100000));
+      const result = await api.mix(40, novelty, Math.floor(Math.random() * 100000), source);
       setMix(result.queue);
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Не удалось собрать микс', 'error');
     } finally {
       setMixLoading(false);
     }
-  }, [toast]);
+  }, [mixSource, toast]);
 
   const hasCustomBg = Boolean(
     settings.backgroundFileName &&
@@ -247,21 +245,32 @@ export function DotifyShell(): React.JSX.Element {
             type="button"
             className={cn('dotify-status', view === 'vk' && 'active')}
             onClick={() => setView('vk')}
-            title="Открыть VK-профиль"
+            title="VK-профиль"
+            aria-label="VK"
           >
             {auth?.authenticated && !auth.demo ? 'VK online' : auth?.demo ? 'демо' : 'VK'}
           </button>
           <button
             type="button"
-            className="nav-avatar"
+            className={cn('nav-avatar', view === 'profile' && 'active')}
             onClick={() => setView('profile')}
             title="Профиль приложения"
+            aria-label="Профиль"
           >
             {auth?.user?.photo ? (
               <img src={auth.user.photo} alt="" />
             ) : (
               <span>{(me?.user?.displayName?.[0] ?? auth?.user?.firstName?.[0] ?? 'V').toUpperCase()}</span>
             )}
+          </button>
+          <button
+            type="button"
+            className={cn('nav-icon-pill', view === 'settings' && 'active')}
+            onClick={() => setView('settings')}
+            title="Настройки"
+            aria-label="Настройки"
+          >
+            <Icon.settings size={16} />
           </button>
           <div className="dotify-caption">
             <button type="button" onClick={minimize} title="Свернуть"><Icon.minimize size={14} /></button>
@@ -316,8 +325,10 @@ export function DotifyShell(): React.JSX.Element {
             <MixView
               queue={mix}
               loading={mixLoading}
+              source={mixSource}
+              onChangeSource={(src) => void buildMix(settings.novelty, src)}
               onPlay={play}
-              onRefresh={() => void buildMix(settings.novelty)}
+              onRefresh={() => void buildMix(settings.novelty, mixSource)}
             />
           )}
 
@@ -335,6 +346,11 @@ export function DotifyShell(): React.JSX.Element {
             <ProfileView
               onOpenVk={() => setView('vk')}
               onOpenSettings={() => setView('settings')}
+              onOpenDock={() => setView('dock')}
+              onPlayLikesMix={() => {
+                setView('mix');
+                void buildMix(settings.novelty, 'likes');
+              }}
             />
           )}
 
@@ -972,25 +988,53 @@ function SearchView({ onPlay }: { onPlay: (tracks: Track[], index?: number, labe
 function MixView({
   queue,
   loading,
+  source,
+  onChangeSource,
   onPlay,
   onRefresh
 }: {
   queue: MixItem[];
   loading: boolean;
+  source: 'mixed' | 'likes' | 'vk';
+  onChangeSource: (src: 'mixed' | 'likes' | 'vk') => void;
   onPlay: (tracks: Track[], index?: number, label?: string) => void;
   onRefresh: () => void;
 }): React.JSX.Element {
   const tracks = queue.map((item) => item.track);
+  const label =
+    source === 'likes'
+      ? 'Микс по лайкам профиля'
+      : source === 'vk'
+        ? 'VK Mix (только VK)'
+        : 'VK Mix';
   return (
     <div className="view-stack">
       <div className="mix-hero">
         <div>
           <span className="dotify-kicker">Персональный алгоритм</span>
-          <h2>VK Mix</h2>
-          <p>{queue.length} треков из {queue.length ? 'вашей библиотеки' : 'кандидатов'}: лайки, пропуски, похожие артисты и новизна.</p>
+          <h2>{label}</h2>
+          <p>{queue.length} треков: подбор по лайкам профиля, трекам VK, похожим артистам и новизне.</p>
+          <div className="theme-pills mix-source-pills" role="group" aria-label="Источник микса">
+            {(
+              [
+                ['mixed', 'Профиль + VK'],
+                ['likes', 'По лайкам профиля'],
+                ['vk', 'Только VK']
+              ] as const
+            ).map(([id, text]) => (
+              <button
+                key={id}
+                type="button"
+                className={cn('pill-choice sm', source === id && 'active')}
+                onClick={() => onChangeSource(id)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="mix-hero-actions">
-          <button type="button" className="btn primary" disabled={!tracks.length} onClick={() => onPlay(tracks, 0, 'VK Mix')}>
+          <button type="button" className="btn primary" disabled={!tracks.length} onClick={() => onPlay(tracks, 0, label)}>
             <Icon.play size={16} /> Играть
           </button>
           <button type="button" className="btn ghost" onClick={onRefresh}>

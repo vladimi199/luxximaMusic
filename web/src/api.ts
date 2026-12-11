@@ -103,8 +103,8 @@ export const api = {
     request<{ tracks: Track[]; total: number; query: string }>(
       `/api/search${qs({ q: query, offset, count })}`
     ),
-  mix: (count: number, novelty: number, seed?: number) =>
-    request<MixResponse>(`/api/mix/queue${qs({ count, novelty, seed })}`),
+  mix: (count: number, novelty: number, seed?: number, source?: 'mixed' | 'likes' | 'vk') =>
+    request<MixResponse>(`/api/mix/queue${qs({ count, novelty, seed, source })}`),
   playEvent: (trackId: string, type: string, position = 0) =>
     request<{ ok: boolean }>('/api/playback/event', {
       method: 'POST',
