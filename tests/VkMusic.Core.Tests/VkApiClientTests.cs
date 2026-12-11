@@ -234,4 +234,35 @@ public sealed class VkApiClientTests
         Assert.Equal("Petrov", user.LastName);
         Assert.Equal("https://p/2.jpg", user.Photo);
     }
+
+    [Fact]
+    public async Task GetPlaylistAsync_LoadsTracksViaAudioGet_WithAccessKey()
+    {
+        const string playlistJson = """
+        {"response":{"id":77,"owner_id":-12345,"title":"Мой микс","count":2,"access_key":"abc999"}}
+        """;
+        const string tracksJson = """
+        {"response":{"count":2,"items":[
+            {"id":10,"owner_id":-12345,"title":"Track One","artist":"Artist A","duration":180,"url":"https://audio/1.mp3"},
+            {"id":11,"owner_id":-12345,"title":"Track Two","artist":"Artist B","duration":200,"url":"https://audio/2.mp3"}
+        ]}}
+        """;
+
+        var (client, handler) = Create((req, _, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.Contains("audio.getPlaylistById")) return MockHttpHandler.Json(playlistJson);
+            if (path.Contains("audio.get")) return MockHttpHandler.Json(tracksJson);
+            return MockHttpHandler.Json("""{"response":{}}""");
+        });
+
+        var playlist = await client.GetPlaylistAsync(-12345, 77, "abc999");
+
+        Assert.Equal("Мой микс", playlist.Title);
+        Assert.Equal(2, playlist.Tracks.Count);
+        Assert.Equal("Track One", playlist.Tracks[0].Title);
+        Assert.Contains("access_key=abc999", handler.Requests[0].Uri.Query);
+        Assert.Contains("album_id=77", handler.Requests[1].Uri.Query);
+        Assert.Contains("access_key=abc999", handler.Requests[1].Uri.Query);
+    }
 }

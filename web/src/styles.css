@@ -6546,7 +6546,8 @@ body .dotify-shell .top-nav::-webkit-scrollbar {
 
 body .dotify-shell .nav-btn {
   border-radius: 999px !important;
-  padding: 7px 12px !important;
+  padding: 6px 9px !important;
+  font-size: 13px !important;
   white-space: nowrap !important;
   flex-shrink: 0 !important;
   color: var(--ink-muted) !important;
