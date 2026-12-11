@@ -59,7 +59,7 @@ export function DotifyShell(): React.JSX.Element {
   const [layout, setLayout] = useState<LayoutState>(() => loadLayout());
   const [mix, setMix] = useState<MixItem[]>([]);
   const [mixLoading, setMixLoading] = useState(false);
-  const [album, setAlbum] = useState<CatalogAlbumDetail | null>(null);
+  const [album] = useState<CatalogAlbumDetail | null>(null);
 
   const art = player.current?.photo
     ?? playlist?.photo
@@ -74,16 +74,6 @@ export function DotifyShell(): React.JSX.Element {
       .catch(() => undefined);
     return () => { alive = false; };
   }, [library, catalog, settings.novelty]);
-
-  const openAlbum = useCallback(async (id: string) => {
-    setView('album');
-    setAlbum(null);
-    try {
-      setAlbum(await api.catalogAlbum(id));
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Не удалось открыть альбом', 'error');
-    }
-  }, [toast]);
 
   useEffect(() => {
     if (!selectedPlaylist) {
@@ -290,7 +280,6 @@ export function DotifyShell(): React.JSX.Element {
               onOpenPlaylist={openPlaylist}
               onOpenMix={() => setView('mix')}
               onOpenLibrary={() => setView('library')}
-              onOpenAlbum={(id) => void openAlbum(id)}
             />
           )}
 
@@ -371,15 +360,13 @@ function HomeView({
   onPlay,
   onOpenPlaylist,
   onOpenMix,
-  onOpenLibrary,
-  onOpenAlbum
+  onOpenLibrary
 }: {
   mix: MixItem[];
   onPlay: (tracks: Track[], index?: number, label?: string) => void;
   onOpenPlaylist: (key: string) => void;
   onOpenMix: () => void;
   onOpenLibrary: () => void;
-  onOpenAlbum: (id: string) => void;
 }): React.JSX.Element {
   const { library, auth, catalog, me } = useApp();
   const baseTracks = library?.tracks?.length ? library.tracks : catalog?.tracks ?? [];
@@ -388,7 +375,6 @@ function HomeView({
   const picks = tracks.length ? tracks.slice(0, 6) : baseTracks.slice(0, 6);
   const fresh = baseTracks.slice(0, 6);
   const playlists = (library?.playlists ?? []).slice(0, 6);
-  const albums = library?.albums ?? catalog?.albums ?? [];
 
   return (
     <div className="home-view">
@@ -449,26 +435,6 @@ function HomeView({
         </div>
       </section>
 
-
-      {albums.length > 0 && (
-        <section className="home-section">
-          <div className="home-section-head">
-            <h3>Новые альбомы</h3>
-            <span className="text-link">Internet Archive</span>
-          </div>
-          <div className="album-grid">
-            {albums.slice(0, 8).map((item) => (
-              <button key={item.id} type="button" className="album-card" onClick={() => onOpenAlbum(item.id)}>
-                <span className="album-cover" style={item.cover ? { backgroundImage: `url("${item.cover}")` } : undefined}>
-                  {!item.cover && <Icon.disc size={34} />}
-                </span>
-                <strong title={item.title}>{item.title}</strong>
-                <span>{item.creator ?? item.artist ?? 'Internet Archive'}{item.year ? ` · ${item.year}` : ''}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="home-section">
         <div className="home-section-head">
