@@ -215,7 +215,7 @@ export function DotifyShell(): React.JSX.Element {
         }}
       >
         <div className="nav-brand">
-          <Icon.disc size={18} />
+          <img src="/logo.png" alt="" className="nav-brand-logo" width={20} height={20} />
           <span>VK Music</span>
         </div>
         <nav className="top-nav" aria-label="Разделы">
