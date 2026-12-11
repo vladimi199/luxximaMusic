@@ -242,6 +242,26 @@ public sealed class ServerApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
     }
 
+    [Fact]
+    public async Task Mix_SupportsSourceModes_LikesVkAndMixed()
+    {
+        var client = Client();
+        await client.PostAsync("/api/app/demo", null);
+        await client.PostAsync("/api/app/likes/demo_1", null);
+
+        var likesMix = await client.GetFromJsonAsync<JsonElement>("/api/mix/queue?count=6&novelty=0.3&seed=7&source=likes");
+        Assert.Equal("likes", likesMix.GetProperty("source").GetString());
+        Assert.True(likesMix.GetProperty("queue").GetArrayLength() > 0);
+
+        var vkMix = await client.GetFromJsonAsync<JsonElement>("/api/mix/queue?count=6&novelty=0.5&seed=7&source=vk");
+        Assert.Equal("vk", vkMix.GetProperty("source").GetString());
+        Assert.True(vkMix.GetProperty("queue").GetArrayLength() > 0);
+
+        var combined = await client.GetFromJsonAsync<JsonElement>("/api/mix/queue?count=6&novelty=0.5&seed=7&source=mixed");
+        Assert.Equal("mixed", combined.GetProperty("source").GetString());
+        Assert.True(combined.GetProperty("queue").GetArrayLength() > 0);
+    }
+
     public void Dispose()
     {
         _factory.Dispose();

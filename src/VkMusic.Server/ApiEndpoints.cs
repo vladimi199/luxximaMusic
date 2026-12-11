@@ -255,9 +255,12 @@ public static class ApiEndpoints
             }
         });
 
-        api.MapGet("/mix/queue", async (HttpContext ctx, AppState s, int? count, double? novelty, int? seed, CancellationToken ct) =>
+        api.MapGet("/mix/queue", async (HttpContext ctx, AppState s, int? count, double? novelty, int? seed, string? source, CancellationToken ct) =>
         {
             var session = s.Session;
+            var mode = (source ?? "mixed").Trim().ToLowerInvariant();
+            if (mode is not ("mixed" or "likes" or "vk")) mode = "mixed";
+
             List<Track> candidates;
             if (session is null)
             {
@@ -290,9 +293,38 @@ public static class ApiEndpoints
             };
 
             var stats = s.History.BuildStats();
-            var liked = stats.Where(kv => kv.Value.Likes > 0).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
-            if (ctx.Items["app_user"] is AppUser user)
-                liked.UnionWith(s.Accounts.GetLikes(user.Id));
+            var liked = new HashSet<string>(StringComparer.Ordinal);
+            if (mode != "vk")
+            {
+                liked.UnionWith(stats.Where(kv => kv.Value.Likes > 0).Select(kv => kv.Key));
+                if (ctx.Items["app_user"] is AppUser user)
+                    liked.UnionWith(s.Accounts.GetLikes(user.Id));
+            }
+
+            // Режим «По лайкам профиля»: фильтруем кандидатов по лайкнутым трекам и близким артистам/жанрам
+            if (mode == "likes" && liked.Count > 0)
+            {
+                var likedTracks = candidates.Where(t => liked.Contains(t.Key)).ToList();
+                var likedArtists = likedTracks
+                    .Select(t => t.Artist.Trim().ToLowerInvariant())
+                    .Where(a => a.Length > 0)
+                    .ToHashSet(StringComparer.Ordinal);
+                var likedGenres = likedTracks
+                    .Select(t => (t.Genre ?? "").Trim().ToLowerInvariant())
+                    .Where(g => g.Length > 0)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                var focused = candidates
+                    .Where(t =>
+                        liked.Contains(t.Key) ||
+                        likedArtists.Contains(t.Artist.Trim().ToLowerInvariant()) ||
+                        (!string.IsNullOrEmpty(t.Genre) && likedGenres.Contains(t.Genre.Trim().ToLowerInvariant())))
+                    .ToList();
+
+                if (focused.Count > 0)
+                    candidates = focused;
+            }
+
             options = options with { LikedKeys = liked.ToList() };
 
             var queue = s.Mix.BuildQueue(candidates, s.History.Events, options);
@@ -301,7 +333,8 @@ public static class ApiEndpoints
                 queue,
                 seed = options.Seed,
                 novelty = options.Novelty,
-                candidates = candidates.Count
+                candidates = candidates.Count,
+                source = mode
             });
         });
 

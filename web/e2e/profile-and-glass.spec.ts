@@ -12,7 +12,7 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.dot-motion-canvas')).toBeVisible();
 
   // 1. Страница профиля приложения
-  await page.locator('.nav-btn', { hasText: 'Профиль' }).click();
+  await page.getByRole('button', { name: 'Профиль', exact: true }).click();
   await expect(page.locator('.profile-view')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.profile-hero')).toContainText('Демо');
   await expect(page.locator('.profile-stats')).toBeVisible();
@@ -25,7 +25,7 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.vk-profile-view input[placeholder*="access_token"]')).toBeVisible();
 
   // 3. Настройки прозрачности окна (минимум 20%), переключение темы и матового стекла
-  await page.locator('.nav-btn', { hasText: 'Настройки' }).click();
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await page.locator('button[data-theme-choice="light"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.locator('button[data-theme-choice="dark"]').click();
@@ -49,7 +49,7 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
 
   // 4. Загрузка пользовательского GIF-фона, регулировка прозрачности и размытия, сброс
-  await page.locator('.nav-btn', { hasText: 'Настройки' }).click();
+  await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   const fileInput = page.locator('input[data-setting="backgroundFile"]');
   await fileInput.setInputFiles({
     name: 'bg.gif',

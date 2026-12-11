@@ -7144,3 +7144,245 @@ body .dotify-shell .mix-card-row .cover {
   font-size: 13px;
   color: rgba(244, 244, 245, 0.55);
 }
+
+
+/* ==========================================================================
+   Redesigned High-Contrast NowPlaying Bar, Clean Header Icons & Profile Mix
+   ========================================================================== */
+
+body .dotify-shell .nav-icon-pill {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--surface-tint) 60%, transparent);
+  color: var(--ink);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+body .dotify-shell .nav-icon-pill:hover {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+body .dotify-shell .nav-icon-pill.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
+body .dotify-shell .nav-avatar.active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* NowPlaying Bar: high-contrast readable glass bar with circular buttons & pill sliders */
+body .dotify-shell .now-bar {
+  display: grid !important;
+  grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.4fr) minmax(220px, 1fr) !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 10px 16px !important;
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(max(var(--panel-opacity, 0.52), 0.58) * 94%),
+    transparent
+  ) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 20px !important;
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .now-bar-track {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+body .dotify-shell .now-bar-track-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+body .dotify-shell .now-bar .now-like-btn.is-liked {
+  color: var(--accent) !important;
+}
+
+body .dotify-shell .now-bar-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+body .dotify-shell .now-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body .dotify-shell .now-bar .play-round {
+  display: grid !important;
+  place-items: center !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 32%, transparent) !important;
+  transition: transform 120ms ease, filter 120ms ease !important;
+}
+
+body .dotify-shell .now-bar .play-round:hover:not(:disabled) {
+  transform: scale(1.06);
+  filter: brightness(1.06);
+}
+
+body .dotify-shell .now-bar .play-round svg {
+  color: var(--accent-ink) !important;
+}
+
+body .dotify-shell .now-bar .now-ctrl {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px !important;
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .now-bar .now-ctrl:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, transparent) !important;
+}
+
+/* Visible high-contrast pill track progress bar */
+body .dotify-shell .now-bar-progress {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+body .dotify-shell .now-bar-progress .time {
+  font-family: var(--font-mono);
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--ink-muted) !important;
+  min-width: 34px;
+  text-align: center;
+}
+
+body .dotify-shell .now-bar-progress .progress-track {
+  position: relative !important;
+  flex: 1 !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--ink) 18%, transparent) !important;
+  overflow: hidden !important;
+}
+
+body .dotify-shell .now-bar-progress .progress-fill {
+  position: absolute !important;
+  inset: 0 auto 0 0 !important;
+  border-radius: 999px !important;
+  background: var(--accent) !important;
+  pointer-events: none;
+}
+
+body .dotify-shell .now-bar-progress .progress-track input[type="range"] {
+  position: absolute !important;
+  inset: -6px 0 !important;
+  width: 100% !important;
+  height: 20px !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+}
+
+/* Right section: readable context pill + pill volume bar */
+body .dotify-shell .now-bar-right {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  min-width: 0;
+}
+
+body .dotify-shell .now-bar .now-label {
+  max-width: 130px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink) !important;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.now-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.now-vol-pill {
+  position: relative;
+  width: 96px;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  overflow: hidden;
+}
+
+.now-vol-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pct, 80%);
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.now-vol-pill input[type="range"] {
+  position: absolute !important;
+  inset: -6px 0 !important;
+  width: 100% !important;
+  height: 22px !important;
+  margin: 0 !important;
+  opacity: 0 !important;
+  cursor: ew-resize !important;
+}
+
+/* Profile Saved Tracks & Mix Source Pills */
+.profile-saved-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+}
+
+.profile-saved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.profile-saved-head h2 {
+  margin: 4px 0 4px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.mix-source-pills {
+  margin-top: 12px;
+}
