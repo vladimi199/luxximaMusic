@@ -4,6 +4,7 @@ import { Icon } from './icons';
 import { cn } from './format';
 import { AccountGate } from './AccountGate';
 import { DotifyShell } from './DotifyShell';
+import { SplashShapesCanvas } from './components/SplashShapesCanvas';
 import { Dock } from './components/Dock';
 import { NowPlaying } from './components/NowPlaying';
 import { PANELS, PANEL_ORDER } from './panels';
@@ -29,9 +30,11 @@ export function App(): React.JSX.Element {
   if (loading) {
     return (
       <div className="splash">
-        <div className="splash-disc" />
-        <div className="splash-text">VK Music</div>
-        <div className="muted small">Запускаем локальный сервер…</div>
+        <SplashShapesCanvas />
+        <div className="splash-content">
+          <div className="splash-text">VK Music</div>
+          <div className="splash-sub">Запускаем локальный сервер…</div>
+        </div>
       </div>
     );
   }
