@@ -7057,3 +7057,43 @@ body .dotify-shell .mix-card-row .cover {
     gap: 18px !important;
   }
 }
+
+
+/* Crisp readable real cover underlay + HiDPI halftone dot-matrix motion overlay */
+@keyframes halftoneBreathe {
+  0%, 100% {
+    transform: scale(1) translate(0px, 0px);
+  }
+  50% {
+    transform: scale(1.018) translate(0.6px, -0.6px);
+  }
+}
+
+.cover.has-real-halftone .cover-underlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.46;
+  filter: contrast(1.08) saturate(1.1);
+  transition: opacity 200ms ease, transform 220ms ease;
+}
+
+.cover.has-real-halftone .cover-halftone-dots {
+  position: absolute;
+  inset: 0;
+  opacity: 0.92;
+  animation: halftoneBreathe 5.4s ease-in-out infinite;
+  transition: opacity 200ms ease;
+}
+
+.track-card:hover .cover.has-real-halftone .cover-underlay,
+.home-hero:hover .cover.has-real-halftone .cover-underlay,
+.track-row:hover .cover.has-real-halftone .cover-underlay {
+  opacity: 0.68;
+}
+
+.track-card:hover .cover.has-real-halftone .cover-halftone-dots,
+.home-hero:hover .cover.has-real-halftone .cover-halftone-dots,
+.track-row.is-active .cover.has-real-halftone .cover-halftone-dots {
+  animation-duration: 2.6s;
+  opacity: 0.82;
+}
