@@ -23,8 +23,18 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
     }
     Write-Host "Building React frontend..." -ForegroundColor DarkGray
-    npm run build
-    if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
+    $viteTmp = Join-Path (Get-Location) ".vite-tmp"
+    New-Item -ItemType Directory -Force $viteTmp | Out-Null
+    $prevTemp = $env:TEMP; $prevTmp = $env:TMP
+    $env:TEMP = $viteTmp; $env:TMP = $viteTmp
+    try {
+        npm run build
+        if ($LASTEXITCODE -ne 0) { throw "npm run build failed" }
+    }
+    finally {
+        $env:TEMP = $prevTemp; $env:TMP = $prevTmp
+        Remove-Item -Recurse -Force $viteTmp -ErrorAction SilentlyContinue
+    }
 }
 finally {
     Pop-Location

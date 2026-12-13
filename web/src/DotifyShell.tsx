@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { api } from './api';
 import { Icon } from './icons';
 import { cn, formatTime, plural } from './format';
@@ -221,21 +222,32 @@ export function DotifyShell(): React.JSX.Element {
         <nav className="top-nav" aria-label="Разделы">
           {NAV.map((item) => {
             const PanelIcon = Icon[item.icon];
+            const active = view === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                className={cn('nav-btn', view === item.id && 'active')}
+                className={cn('nav-btn', active && 'active')}
                 title={item.label}
                 aria-label={item.label}
-                aria-current={view === item.id ? 'page' : undefined}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   if (item.id === 'playlists') setSelectedPlaylist(null);
                   setView(item.id);
                 }}
               >
-                <PanelIcon size={17} />
-                <span>{item.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    className="nav-active-pill"
+                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="nav-btn-content">
+                  <PanelIcon size={17} />
+                  <span>{item.label}</span>
+                </span>
               </button>
             );
           })}
@@ -281,7 +293,15 @@ export function DotifyShell(): React.JSX.Element {
       </header>
 
       <main className="dotify-main">
-        <section className="dotify-view">
+        <AnimatePresence mode="wait">
+          <motion.section
+            key={`${view}-${selectedPlaylist ?? ''}`}
+            className="dotify-view"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
           {view === 'home' && (
             <HomeView
               mix={mix}
@@ -363,7 +383,8 @@ export function DotifyShell(): React.JSX.Element {
               <SettingsPanel layout={layout} setLayout={setLayout} />
             </div>
           )}
-        </section>
+          </motion.section>
+        </AnimatePresence>
       </main>
 
       <NowPlaying onOpenPlayer={() => setView('player')} />
@@ -415,7 +436,6 @@ function HomeView({
           {tracks.length === 0 && <Icon.sparkles size={56} />}
         </div>
         <div className="home-hero-copy">
-          <span className="dotify-kicker">Персональный микс</span>
           <h3>VK Mix</h3>
           <p>{tracks.length ? `${tracks.length} треков, собранных по вашим лайкам, пропускам и любимым артистам` : 'Соберите первый микс из своей библиотеки'}</p>
           <div className="home-hero-actions">
@@ -902,7 +922,6 @@ function PlaylistView({
           <div className="playlist-hero">
             <PlaylistArt playlist={playlist} />
             <div>
-              <span className="dotify-kicker">Плейлист</span>
               <h2>{playlist.title}</h2>
               <p>{playlist.description || `${tracks.length || playlist.count} треков`}</p>
               <button
@@ -1011,7 +1030,6 @@ function MixView({
     <div className="view-stack">
       <div className="mix-hero">
         <div>
-          <span className="dotify-kicker">Персональный алгоритм</span>
           <h2>{label}</h2>
           <p>{queue.length} треков: подбор по лайкам профиля, трекам VK, похожим артистам и новизне.</p>
           <div className="theme-pills mix-source-pills" role="group" aria-label="Источник микса">

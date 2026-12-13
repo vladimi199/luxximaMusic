@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { api } from '../api';
 import { useApp, usePlayer } from '../store';
 import { Icon } from '../icons';
@@ -50,24 +51,28 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
               <div className="ellipsis muted small">{current.artist}</div>
             </div>
             <div className="now-bar-track-actions">
-              <button
+              <motion.button
                 type="button"
                 className={cn('icon-btn small now-like-btn', liked && 'is-liked')}
                 onClick={() => void handleToggleLike()}
+                whileTap={{ scale: 0.86 }}
+                animate={{ scale: liked ? [1, 1.24, 1] : 1 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                 title={liked ? 'Убрать из профиля' : 'Сохранить в профиль приложения'}
                 aria-label={liked ? 'Убрать из профиля' : 'Сохранить в профиль приложения'}
               >
                 <Icon.heart size={15} fill={liked ? 'currentColor' : 'none'} />
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 className={cn('icon-btn small', current.cached && 'is-liked')}
                 onClick={() => void saveOffline()}
+                whileTap={{ scale: 0.9 }}
                 title="Сохранить офлайн"
                 aria-label="Сохранить офлайн"
               >
                 <Icon.download size={15} />
-              </button>
+              </motion.button>
             </div>
           </>
         ) : (
@@ -80,22 +85,39 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
 
       <div className="now-bar-center">
         <div className="now-bar-controls">
-          <button type="button" className="icon-btn now-ctrl" onClick={player.prev} disabled={!current} title="Предыдущий">
+          <motion.button
+            type="button"
+            className="icon-btn now-ctrl"
+            onClick={player.prev}
+            disabled={!current}
+            whileTap={{ scale: 0.9 }}
+            title="Предыдущий"
+          >
             <Icon.prev size={16} />
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
             className="play-round"
             onClick={player.toggle}
             disabled={!current}
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 28 }}
             title={player.playing ? 'Пауза' : 'Играть'}
             aria-label={player.playing ? 'Пауза' : 'Играть'}
           >
             {player.playing ? <Icon.pause size={18} /> : <Icon.play size={18} />}
-          </button>
-          <button type="button" className="icon-btn now-ctrl" onClick={player.next} disabled={!current} title="Следующий">
+          </motion.button>
+          <motion.button
+            type="button"
+            className="icon-btn now-ctrl"
+            onClick={player.next}
+            disabled={!current}
+            whileTap={{ scale: 0.9 }}
+            title="Следующий"
+          >
             <Icon.next size={16} />
-          </button>
+          </motion.button>
         </div>
 
         <div className="now-bar-progress">
