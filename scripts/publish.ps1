@@ -70,13 +70,15 @@ Copy-Item (Join-Path $root "README.md") (Join-Path $outputPath "README.md") -For
 $exePath = Join-Path $outputPath "VkMusicDesktop.exe"
 if (-not $SkipDesktopShortcut -and (Test-Path $exePath)) {
     $desktop = [Environment]::GetFolderPath("Desktop")
-    $shortcutPath = Join-Path $desktop "VK Music Desktop.lnk"
+    $oldShortcut = Join-Path $desktop "VK Music Desktop.lnk"
+    if (Test-Path $oldShortcut) { Remove-Item $oldShortcut -Force -ErrorAction SilentlyContinue }
+    $shortcutPath = Join-Path $desktop "luxxima.lnk"
     $wsh = New-Object -ComObject WScript.Shell
     $shortcut = $wsh.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $exePath
     $shortcut.WorkingDirectory = $outputPath
     $shortcut.IconLocation = "$exePath,0"
-    $shortcut.Description = "VK Music Desktop"
+    $shortcut.Description = "luxxima"
     $shortcut.Save()
     Write-Host "Desktop shortcut created: $shortcutPath" -ForegroundColor Green
 }

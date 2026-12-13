@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         if (!silent && !_trayHintShown && _tray is not null)
         {
             _trayHintShown = true;
-            _tray.ShowBalloonTip(2500, "VK Music Desktop",
+            _tray.ShowBalloonTip(2500, "luxxima",
                 "Приложение продолжает играть в фоне. Двойной клик по значку вернёт окно.", Forms.ToolTipIcon.Info);
         }
     }
@@ -259,7 +259,7 @@ public partial class MainWindow : Window
 
             _tray = new Forms.NotifyIcon
             {
-                Text = "VK Music Desktop",
+                Text = "luxxima",
                 Icon = _trayIcon,
                 Visible = true,
                 ContextMenuStrip = menu

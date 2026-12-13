@@ -51,8 +51,10 @@ export function AccountGate(): React.JSX.Element {
       <div className="account-gate-bg" />
       <div className="account-gate-inner">
         <div className="account-gate-copy">
-          <span className="account-gate-logo"><Icon.disc size={30} /></span>
-          <h1>Музыка,<br />которая ваша.</h1>
+          <span className="account-gate-logo" style={{ background: 'transparent' }}>
+            <img src="/logo.png" alt="luxxima" width={46} height={46} />
+          </span>
+          <h1>luxxima —<br />музыка, которая ваша.</h1>
           <p>Локальный аккаунт, каталог Internet Archive и VK Музыка — по желанию, отдельным токеном.</p>
           <ul>
             <li>Альбомы и треки без ключей и рекламы</li>

@@ -26,8 +26,8 @@ public partial class App : System.Windows.Application
         _ownsMutex = createdNew;
         if (!createdNew)
         {
-            MessageBox.Show("VK Music Desktop уже запущен. Окно можно открыть из области уведомлений.",
-                "VK Music Desktop", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("luxxima уже запущен. Окно можно открыть из области уведомлений.",
+                "luxxima", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -40,8 +40,8 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Не удалось запустить VK Music Desktop:\n\n" + ex,
-                "VK Music Desktop", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Не удалось запустить luxxima:\n\n" + ex,
+                "luxxima", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
     }
@@ -93,7 +93,7 @@ public partial class App : System.Windows.Application
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         MessageBox.Show("Непредвиденная ошибка:\n\n" + e.Exception.Message,
-            "VK Music Desktop", MessageBoxButton.OK, MessageBoxImage.Error);
+            "luxxima", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 

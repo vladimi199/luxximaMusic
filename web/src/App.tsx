@@ -33,7 +33,8 @@ export function App(): React.JSX.Element {
       <div className="splash">
         <SplashShapesCanvas />
         <div className="splash-content">
-          <div className="splash-text">VK Music</div>
+          <img src="/logo.png" alt="" width={48} height={48} className="splash-logo" />
+          <div className="splash-text">luxxima</div>
           <div className="splash-sub">Запускаем локальный сервер…</div>
         </div>
       </div>
