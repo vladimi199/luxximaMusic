@@ -156,10 +156,9 @@ export function ProfileView({
       <section className="profile-saved-section glass-surface">
         <div className="profile-saved-head">
           <div>
-            <div className="eyebrow">Сохранённые треки профиля</div>
-            <h2>Избранное ({savedTracks.length})</h2>
+            <h2>Избранное профиля · {savedTracks.length}</h2>
             <p className="muted small">
-              Нажмите ❤️ на любом треке или в нижней панели, чтобы сохранить его в профиль и обучать персональный микс.
+              Нажмите на сердце у любого трека, чтобы сохранить его в профиль и обучать персональный микс.
             </p>
           </div>
           <div className="profile-actions">
@@ -189,7 +188,6 @@ export function ProfileView({
 
       <section className="profile-vk-summary glass-surface">
         <div>
-          <div className="eyebrow">Интеграция ВКонтакте</div>
           <h2>{vkConnected ? auth?.user?.fullName ?? 'VK подключён' : 'VK Музыка не подключена'}</h2>
           <p className="muted small">
             {vkConnected

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { MotionConfig } from 'motion/react';
 import { useApp, usePlayer, PlayerProvider } from './store';
 import { Icon } from './icons';
 import { cn } from './format';
@@ -39,12 +40,20 @@ export function App(): React.JSX.Element {
     );
   }
 
-  if (!me) return <AccountGate />;
+  if (!me) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <AccountGate />
+      </MotionConfig>
+    );
+  }
 
   return (
-    <PlayerProvider>
-      <DotifyShell />
-    </PlayerProvider>
+    <MotionConfig reducedMotion="user">
+      <PlayerProvider>
+        <DotifyShell />
+      </PlayerProvider>
+    </MotionConfig>
   );
 }
 

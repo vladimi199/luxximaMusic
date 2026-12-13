@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useApp, usePlayer } from '../store';
 
-/**
- * Органическая точечная halftone-анимация (метаболы на сетке точек) для Главной.
- * Автоматически подстраивается под светлую/тёмную тему и пульсирует в такт воспроизведению.
- */
 export function DotMotionCanvas(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { settings } = useApp();
@@ -32,44 +28,40 @@ export function DotMotionCanvas(): React.JSX.Element {
     const cols = Math.floor(width / step);
     const rows = Math.floor(height / step);
 
+    // Кэшируем цвет и буферы метаболов вне rAF, чтобы не аллоцировать объекты каждый кадр
+    const dotColor = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#f4f4f5';
+    const bx = new Float32Array(4);
+    const by = new Float32Array(4);
+    const br2 = new Float32Array(4);
+
     let rafId = 0;
     let time = 1.4;
 
     const render = (): void => {
-      const style = getComputedStyle(document.documentElement);
-      const dotColor = style.getPropertyValue('--ink').trim() || '#f4f4f5';
-
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = dotColor;
 
-      const speed = playingRef.current ? 0.022 : 0.011;
       if (!reduceMotionRef.current) {
-        time += speed;
+        time += playingRef.current ? 0.022 : 0.011;
       }
 
-      // 4 плавно орбитирующих метабола образуют живое точечное облако
-      const blobs = [
-        {
-          x: width * 0.42 + Math.cos(time * 0.9) * 44,
-          y: height * 0.48 + Math.sin(time * 1.1) * 26,
-          r: 58 + Math.sin(time * 1.4) * 6
-        },
-        {
-          x: width * 0.62 + Math.sin(time * 0.75) * 48,
-          y: height * 0.44 + Math.cos(time * 0.95) * 28,
-          r: 48 + Math.cos(time * 1.2) * 5
-        },
-        {
-          x: width * 0.52 + Math.cos(time * 1.25 + 1.8) * 52,
-          y: height * 0.62 + Math.sin(time * 0.85 + 0.7) * 24,
-          r: 42
-        },
-        {
-          x: width * 0.78 + Math.sin(time * 1.1 + 2.4) * 22,
-          y: height * 0.36 + Math.cos(time * 1.3) * 22,
-          r: 26
-        }
-      ];
+      bx[0] = width * 0.42 + Math.cos(time * 0.9) * 44;
+      by[0] = height * 0.48 + Math.sin(time * 1.1) * 26;
+      const r0 = 58 + Math.sin(time * 1.4) * 6;
+      br2[0] = r0 * r0;
+
+      bx[1] = width * 0.62 + Math.sin(time * 0.75) * 48;
+      by[1] = height * 0.44 + Math.cos(time * 0.95) * 28;
+      const r1 = 48 + Math.cos(time * 1.2) * 5;
+      br2[1] = r1 * r1;
+
+      bx[2] = width * 0.52 + Math.cos(time * 1.25 + 1.8) * 52;
+      by[2] = height * 0.62 + Math.sin(time * 0.85 + 0.7) * 24;
+      br2[2] = 42 * 42;
+
+      bx[3] = width * 0.78 + Math.sin(time * 1.1 + 2.4) * 22;
+      by[3] = height * 0.36 + Math.cos(time * 1.3) * 22;
+      br2[3] = 26 * 26;
 
       for (let row = 0; row < rows; row++) {
         const y = row * step + step * 0.5;
@@ -77,16 +69,14 @@ export function DotMotionCanvas(): React.JSX.Element {
           const x = col * step + step * 0.5;
 
           let field = 0;
-          for (let i = 0; i < blobs.length; i++) {
-            const b = blobs[i];
-            const dx = x - b.x;
-            const dy = y - b.y;
-            field += (b.r * b.r) / (dx * dx + dy * dy + 120);
+          for (let i = 0; i < 4; i++) {
+            const dx = x - bx[i];
+            const dy = y - by[i];
+            field += br2[i] / (dx * dx + dy * dy + 120);
           }
 
           if (field < 0.78) continue;
 
-          // Мягкое затухание по краям облака и плавный размер точки
           const strength = Math.min(1, (field - 0.78) / 1.35);
           const radius = Math.max(0.55, strength * 3.15);
           ctx.globalAlpha = 0.14 + strength * 0.74;

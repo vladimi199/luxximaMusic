@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "motion": "^15.0.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
