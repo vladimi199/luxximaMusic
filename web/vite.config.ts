@@ -11,7 +11,7 @@ export default defineConfig({
     }
   },
   build: {
-    outDir: '../src/VkMusic.Server/wwwroot',
+    outDir: '../wwwroot',
     emptyOutDir: true,
     sourcemap: false
   }

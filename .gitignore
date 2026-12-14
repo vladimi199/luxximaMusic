@@ -29,3 +29,5 @@ publish/
 .preview/
 .wheel-data/
 .publish-data/
+target/
+wwwroot/
