@@ -1,12 +1,14 @@
 use std::ffi::c_void;
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND};
 use windows_sys::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute};
+use windows_sys::Win32::Graphics::Gdi::{GetStockObject, InvalidateRect, BLACK_BRUSH};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Controls::MARGINS;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    SendMessageW, HTCAPTION, WM_NCLBUTTONDOWN,
+    SendMessageW, SetClassLongPtrW, SetWindowPos, GCLP_HBRBACKGROUND, HTCAPTION, SWP_FRAMECHANGED,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_NCLBUTTONDOWN,
 };
 
 const WCA_ACCENT_POLICY: i32 = 19;
@@ -57,6 +59,14 @@ fn apply_accent_policy(hwnd: isize, mut policy: AccentPolicy) {
 }
 
 pub fn extend_glass_frame(hwnd: isize) {
+    unsafe {
+        // Critical for Win32 DWM transparency: replace tao's default white COLOR_WINDOW brush
+        // with BLACK_BRUSH (0x00000000), which DWM treats as 100% transparent glass!
+        let black_brush = GetStockObject(BLACK_BRUSH);
+        if !black_brush.is_null() {
+            SetClassLongPtrW(hwnd as HWND, GCLP_HBRBACKGROUND, black_brush as isize);
+        }
+    }
     let margins = MARGINS {
         cxLeftWidth: -1,
         cxRightWidth: -1,
@@ -65,6 +75,16 @@ pub fn extend_glass_frame(hwnd: isize) {
     };
     unsafe {
         let _ = DwmExtendFrameIntoClientArea(hwnd as HWND, &margins);
+        let _ = SetWindowPos(
+            hwnd as HWND,
+            std::ptr::null_mut(),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED,
+        );
+        let _ = InvalidateRect(hwnd as HWND, std::ptr::null(), 1);
     }
 }
 
