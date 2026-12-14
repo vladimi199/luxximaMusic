@@ -8,6 +8,10 @@ const inheritedEnv = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
 );
 
+const serverBin =
+  process.env.LUXXIMA_SERVER_BIN ||
+  path.join(process.env.LOCALAPPDATA || path.resolve(configDir, '..'), 'luxxima-cargo-target', 'release', 'luxxima-server.exe');
+
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
@@ -25,7 +29,7 @@ export default defineConfig({
     trace: 'retain-on-failure'
   },
   webServer: {
-    command: 'dotnet ../src/VkMusic.Server/bin/Release/net10.0/VkMusic.Server.dll',
+    command: `"${serverBin}"`,
     url: 'http://127.0.0.1:5100/api/health',
     timeout: 120_000,
     reuseExistingServer: false,
@@ -33,7 +37,8 @@ export default defineConfig({
       ...inheritedEnv,
       VKMUSIC_APP_TOKEN: 'e2e-token',
       VKMUSIC_DATA_DIR: path.resolve(configDir, '../.e2e-data'),
-      ASPNETCORE_URLS: 'http://127.0.0.1:5100'
+      LUXXIMA_WEB_ROOT: path.resolve(configDir, '../wwwroot'),
+      LUXXIMA_URLS: 'http://127.0.0.1:5100'
     }
   }
 });

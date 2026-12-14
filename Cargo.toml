@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/luxxima-core",
+    "crates/luxxima-server",
+    "crates/luxxima-desktop",
+]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true
