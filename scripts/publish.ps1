@@ -69,13 +69,26 @@ if (Test-Path $outputPath) {
 }
 New-Item -ItemType Directory -Force $outputPath | Out-Null
 Copy-Item $builtExe (Join-Path $outputPath "luxxima.exe") -Force
+$wv2Dll = Get-ChildItem -Path (Join-Path $env:USERPROFILE ".cargo\registry\src") -Filter "WebView2Loader.dll" -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.DirectoryName -match "x64" } |
+    Select-Object -First 1 -ExpandProperty FullName
+if (-not $wv2Dll) { throw "WebView2Loader.dll (x64) not found in cargo registry" }
+Copy-Item $wv2Dll (Join-Path $outputPath "WebView2Loader.dll") -Force
 Copy-Item (Join-Path $root "wwwroot") (Join-Path $outputPath "wwwroot") -Recurse -Force
 if (Test-Path (Join-Path $root "README.md")) {
     Copy-Item (Join-Path $root "README.md") (Join-Path $outputPath "README.md") -Force
 }
 
-# 4. Create/update Desktop shortcut pointing directly to luxxima.exe
-$exePath = Join-Path $outputPath "luxxima.exe"
+# 4. Also install to %LOCALAPPDATA%\luxxima (clean ASCII path outside Desktop)
+$installDir = Join-Path $env:LOCALAPPDATA "luxxima"
+if (Test-Path $installDir) {
+    Remove-Item $installDir -Recurse -Force
+}
+New-Item -ItemType Directory -Force $installDir | Out-Null
+Copy-Item (Join-Path $outputPath "*") $installDir -Recurse -Force
+
+# 5. Create/update Desktop shortcut pointing to %LOCALAPPDATA%\luxxima\luxxima.exe
+$exePath = Join-Path $installDir "luxxima.exe"
 if (-not $SkipDesktopShortcut -and (Test-Path $exePath)) {
     $desktop = [Environment]::GetFolderPath("Desktop")
     $oldShortcut = Join-Path $desktop "VK Music Desktop.lnk"
@@ -84,7 +97,7 @@ if (-not $SkipDesktopShortcut -and (Test-Path $exePath)) {
     $wsh = New-Object -ComObject WScript.Shell
     $shortcut = $wsh.CreateShortcut($shortcutPath)
     $shortcut.TargetPath = $exePath
-    $shortcut.WorkingDirectory = $outputPath
+    $shortcut.WorkingDirectory = $installDir
     $shortcut.IconLocation = "$exePath,0"
     $shortcut.Description = "luxxima"
     $shortcut.Save()
