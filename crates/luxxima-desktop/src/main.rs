@@ -73,10 +73,27 @@ fn load_logo_rgba() -> Option<(Vec<u8>, u32, u32)> {
     Some((img.into_raw(), w, h))
 }
 
+fn log_startup(msg: &str) {
+    let dir = DataPaths::resolve_root().join("logs");
+    let _ = std::fs::create_dir_all(&dir);
+    let path = dir.join("desktop.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        use std::io::Write;
+        let _ = writeln!(f, "{msg}");
+    }
+}
+
 fn main() {
-    let _mutex = match native::acquire_single_instance("Global\\LuxximaMusicDesktop") {
+    std::panic::set_hook(Box::new(|info| {
+        log_startup(&format!("PANIC: {info}"));
+    }));
+    log_startup("luxxima starting...");
+    let _mutex = match native::acquire_single_instance("Local\\LuxximaMusicDesktop") {
         Some(h) => h,
-        None => return,
+        None => {
+            log_startup("Single-instance mutex already held; exiting.");
+            return;
+        }
     };
 
     let data_dir = std::env::var("VKMUSIC_DATA_DIR")
