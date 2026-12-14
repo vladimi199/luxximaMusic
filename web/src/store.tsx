@@ -101,7 +101,7 @@ export function applySettings(settings: Settings): void {
   const safeBgOpacity = Math.min(1, Math.max(0, settings.backgroundOpacity ?? 0.65));
   const safeBgBlur = Math.min(40, Math.max(0, settings.backgroundBlur ?? 6));
   const accentInk = computeAccentInk(settings.accent);
-  const isTransparentBg = settings.blurMode !== 'off' && safeWindowOpacity < 0.99;
+  const isTransparentBg = settings.blurMode !== 'off';
 
   root.style.setProperty('--accent', settings.accent);
   root.style.setProperty('--accent-2', settings.accentSecondary);

@@ -7453,7 +7453,13 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
   color: var(--accent-ink) !important;
 }
 
-/* True see-through transparent main backdrop when enabled */
+/* True see-through transparent main backdrop when enabled (Aкрил / Блюр / Mica) */
+:root[data-transparent-bg="on"] html,
+:root[data-transparent-bg="on"] body,
+:root[data-transparent-bg="on"] body .dotify-shell {
+  background: transparent !important;
+}
+
 :root[data-transparent-bg="on"] body .dotify-shell:not(.has-custom-bg) .dotify-bg {
   opacity: 0 !important;
 }
@@ -7461,19 +7467,22 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 :root[data-transparent-bg="on"] body .dotify-shell .dotify-bg-tint {
   background: color-mix(
     in srgb,
-    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 58%),
+    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 82%),
     transparent
   ) !important;
 }
 
 :root[data-transparent-bg="on"] body .dotify-shell .dotify-main {
-  background: color-mix(
-    in srgb,
-    var(--surface-tint) calc((var(--window-opacity, 0.72) - 0.12) * 48%),
-    transparent
-  ) !important;
-  backdrop-filter: blur(calc(var(--blur, 28px) * 0.45)) saturate(var(--glass-sat, 1.2)) !important;
-  -webkit-backdrop-filter: blur(calc(var(--blur, 28px) * 0.45)) saturate(var(--glass-sat, 1.2)) !important;
+  background: transparent !important;
+  border-color: color-mix(in srgb, var(--glass-border) 60%, transparent) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* When solid (Плотно / blurMode = off), keep a clean opaque backdrop */
+:root[data-transparent-bg="off"] body .dotify-shell:not(.has-custom-bg) .dotify-bg-tint {
+  background: var(--stage-tint) !important;
 }
 
 .nav-active-pill {
