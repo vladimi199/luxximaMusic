@@ -218,18 +218,21 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
 
   useEffect(() => {
     void (async () => {
-      const [settingsResult, fontsResult] = await Promise.allSettled([api.settings(), api.fonts()]);
-      if (settingsResult.status === 'fulfilled') {
-        setSettings(settingsResult.value);
-        applySettings(settingsResult.value);
-      } else {
-        applySettings(DEFAULT_SETTINGS);
+      try {
+        const [settingsResult, fontsResult] = await Promise.allSettled([api.settings(), api.fonts()]);
+        if (settingsResult.status === 'fulfilled') {
+          setSettings(settingsResult.value);
+          try { applySettings(settingsResult.value); } catch { /* ignore host bridge errors */ }
+        } else {
+          try { applySettings(DEFAULT_SETTINGS); } catch { /* ignore */ }
+        }
+        if (fontsResult.status === 'fulfilled') setFonts(fontsResult.value.fonts);
+        await refreshAuth();
+        await refreshMe();
+        await refreshCatalog();
+      } finally {
+        setLoading(false);
       }
-      if (fontsResult.status === 'fulfilled') setFonts(fontsResult.value.fonts);
-      await refreshAuth();
-      await refreshMe();
-      await refreshCatalog();
-      setLoading(false);
     })();
   }, [refreshAuth, refreshMe, refreshCatalog]);
 
