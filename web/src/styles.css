@@ -7468,7 +7468,7 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 :root[data-transparent-bg="on"] body .dotify-shell .dotify-bg-tint {
   background: color-mix(
     in srgb,
-    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 85%),
+    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 65%),
     transparent
   ) !important;
 }

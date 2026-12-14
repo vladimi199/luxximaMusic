@@ -15,7 +15,7 @@ use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
-    platform::windows::WindowExtWindows,
+    platform::windows::{WindowBuilderExtWindows, WindowExtWindows},
     window::{Icon as WindowIcon, Window, WindowBuilder},
 };
 use tray_icon::{
@@ -147,7 +147,8 @@ fn main() {
     let mut wb = WindowBuilder::new()
         .with_title("luxxima")
         .with_decorations(false)
-        .with_transparent(false)
+        .with_transparent(true)
+        .with_no_redirection_bitmap(true)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(960.0, 620.0))
