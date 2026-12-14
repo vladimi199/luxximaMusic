@@ -174,7 +174,10 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
         }
         _ => {
             set_backdrop(hwnd, 1);
-            let alpha = ((clamped - 0.12) * 235.0).round().clamp(22.0, 230.0) as u8;
+            // Smooth frosted-glass alpha: at 20% opacity -> light frosted see-through (alpha ~14),
+            // at 50% -> balanced glass (~72), at 95% -> dense (~192).
+            let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
+            let alpha = (14.0 + t * 186.0).round().clamp(12.0, 200.0) as u8;
             enable_acrylic(hwnd, alpha, r, g, b);
         }
     }
