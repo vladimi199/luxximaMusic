@@ -13,6 +13,7 @@ luxxima-core = { path = "../luxxima-core" }
 luxxima-server = { path = "../luxxima-server" }
 tao = "0.33"
 wry = "0.51"
+window-vibrancy = "0.6"
 tray-icon = "0.20"
 global-hotkey = "0.7"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
