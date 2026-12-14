@@ -36,16 +36,18 @@ const BRIDGE_SHIM: &str = r#"
     listeners.forEach((fn) => { try { fn(ev); } catch (_) {} });
   };
   const chromeObj = (window.chrome = window.chrome || {});
-  const existing = chromeObj.webview || {};
-  chromeObj.webview = {
-    postMessage: function(msg) {
-      const text = typeof msg === 'string' ? msg : JSON.stringify(msg);
-      if (window.ipc && typeof window.ipc.postMessage === 'function') {
-        window.ipc.postMessage(text);
-      } else if (typeof existing.postMessage === 'function') {
-        existing.postMessage(text);
-      }
-    },
+  const existing = chromeObj.webview;
+  const nativePost = existing && typeof existing.postMessage === 'function'
+    ? existing.postMessage.bind(existing)
+    : null;
+  const send = function(msg) {
+    const text = typeof msg === 'string' ? msg : JSON.stringify(msg);
+    if (nativePost) {
+      nativePost(text);
+    }
+  };
+  const proxy = {
+    postMessage: send,
     addEventListener: function(type, fn) {
       if (type === 'message' && typeof fn === 'function') listeners.add(fn);
     },
@@ -53,6 +55,13 @@ const BRIDGE_SHIM: &str = r#"
       if (type === 'message') listeners.delete(fn);
     }
   };
+  try {
+    chromeObj.webview = proxy;
+  } catch (_) {
+    try {
+      Object.defineProperty(chromeObj, 'webview', { value: proxy, configurable: true });
+    } catch (_) {}
+  }
 })();
 "#;
 
