@@ -130,7 +130,7 @@ pub fn enable_acrylic(hwnd: isize, alpha: u8, r: u8, g: u8, b: u8) {
         hwnd,
         AccentPolicy {
             accent_state: AccentState::AcrylicBlurBehind as i32,
-            accent_flags: 2,
+            accent_flags: 0,
             gradient_color: color,
             animation_id: 0,
         },
@@ -170,13 +170,19 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
     let blur_l = blur_mode.trim().to_lowercase();
     let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
     use_immersive_dark_mode(hwnd, !is_light);
-    extend_glass_frame(hwnd);
 
     let (r, g, b) = if is_light {
         (0xF5u8, 0xF5u8, 0xF7u8)
     } else {
         parse_hex(tint_color, (0x0A, 0x0A, 0x0C))
     };
+
+    // Map 0.20..1.00 opacity to Acrylic alpha 1..205:
+    // at 20% -> alpha=1 (maximum see-through frosted blur of wallpaper & windows behind),
+    // at 50% -> alpha~65 (balanced KDE-style frosted glass),
+    // at 100% -> alpha=205 (dense tinted glass).
+    let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
+    let alpha = (1.0 + t * t * 204.0).round().clamp(1.0, 205.0) as u8;
 
     match blur_l.as_str() {
         "off" => {
@@ -185,18 +191,16 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
         }
         "mica" => {
             disable_acrylic(hwnd);
+            extend_glass_frame(hwnd);
             let _ = set_backdrop(hwnd, 2); // DWMSBT_MAINWINDOW (Mica)
         }
         "blur" => {
-            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO (avoid blocking SetWindowCompositionAttribute)
+            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO
             enable_blur_behind(hwnd);
         }
         _ => {
-            // Acrylic blur behind with live-adjustable alpha (20%..100%) so desktop wallpaper
-            // and windows behind luxxima shine through with smooth frosted blur (like KDE/Win11).
-            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO so it doesn't override AccentPolicy
-            let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
-            let alpha = (10.0 + t * 195.0).round().clamp(10.0, 205.0) as u8;
+            // Acrylic blur behind with live-adjustable alpha (works on Win10 & Win11 with tao transparent window)
+            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO
             enable_acrylic(hwnd, alpha, r, g, b);
         }
     }

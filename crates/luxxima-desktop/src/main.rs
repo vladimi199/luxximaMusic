@@ -277,12 +277,12 @@ fn main() {
         }));
     }
 
-    #[allow(unused_assignments, unused_variables)]
     let mut oauth_window: Option<(Window, WebView)> = None;
     let main_window_id = window.id();
 
     event_loop.run(move |event, target, control_flow| {
         *control_flow = ControlFlow::Wait;
+        let _ = &oauth_window;
 
         match event {
             Event::WindowEvent {
@@ -405,57 +405,15 @@ fn main() {
     });
 }
 
-fn parse_rgb(hex: &str, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
-    let v = hex.trim().trim_start_matches('#');
-    if v.len() != 6 {
-        return fallback;
-    }
-    match (
-        u8::from_str_radix(&v[0..2], 16).ok(),
-        u8::from_str_radix(&v[2..4], 16).ok(),
-        u8::from_str_radix(&v[4..6], 16).ok(),
-    ) {
-        (Some(r), Some(g), Some(b)) => (r, g, b),
-        _ => fallback,
-    }
-}
-
 fn apply_vibrancy(
-    window: &Window,
+    _window: &Window,
     hwnd: isize,
     opacity: f64,
     blur_mode: &str,
     tint_color: &str,
     theme: &str,
 ) {
-    let clamped = opacity.clamp(0.20, 1.0);
-    let theme_l = theme.trim().to_lowercase();
-    let blur_l = blur_mode.trim().to_lowercase();
-    let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
-    native::use_immersive_dark_mode(hwnd, !is_light);
-
-    let (r, g, b) = if is_light {
-        (0xF5u8, 0xF5u8, 0xF7u8)
-    } else {
-        parse_rgb(tint_color, (0x0A, 0x0A, 0x0C))
-    };
-
-    let _ = window_vibrancy::clear_acrylic(window);
-    let _ = window_vibrancy::clear_blur(window);
-    let _ = window_vibrancy::clear_mica(window);
-
-    let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
-    let alpha = (18.0 + t * 182.0).round().clamp(16.0, 200.0) as u8;
-
-    let res = match blur_l.as_str() {
-        "off" => Ok(()),
-        "mica" => window_vibrancy::apply_mica(window, Some(!is_light)),
-        "blur" => window_vibrancy::apply_blur(window, Some((r, g, b, alpha))),
-        _ => window_vibrancy::apply_acrylic(window, Some((r, g, b, alpha))),
-    };
-    if let Err(e) = res {
-        log_startup(&format!("window_vibrancy({blur_l}) error: {e}"));
-    }
+    native::apply_appearance(hwnd, opacity, blur_mode, tint_color, theme);
 }
 
 fn open_oauth_window(
