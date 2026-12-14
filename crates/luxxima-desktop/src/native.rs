@@ -92,14 +92,14 @@ pub fn use_immersive_dark_mode(hwnd: isize, dark: bool) {
     }
 }
 
-pub fn set_backdrop(hwnd: isize, backdrop: i32) {
+pub fn set_backdrop(hwnd: isize, backdrop: i32) -> i32 {
     unsafe {
-        let _ = DwmSetWindowAttribute(
+        DwmSetWindowAttribute(
             hwnd as HWND,
             38,
             &backdrop as *const i32 as *const c_void,
             std::mem::size_of::<i32>() as u32,
-        );
+        )
     }
 }
 
@@ -150,6 +150,7 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
     let blur_l = blur_mode.trim().to_lowercase();
     let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
     use_immersive_dark_mode(hwnd, !is_light);
+    extend_glass_frame(hwnd);
 
     let (r, g, b) = if is_light {
         (0xF5u8, 0xF5u8, 0xF7u8)
@@ -157,28 +158,28 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
         parse_hex(tint_color, (0x0A, 0x0A, 0x0C))
     };
 
-    if blur_l == "off" || clamped >= 0.995 {
-        disable_acrylic(hwnd);
-        set_backdrop(hwnd, 1);
-        return;
-    }
-
     match blur_l.as_str() {
-        "blur" => {
-            set_backdrop(hwnd, 1);
-            enable_blur_behind(hwnd);
+        "off" => {
+            disable_acrylic(hwnd);
+            let _ = set_backdrop(hwnd, 1); // DWMSBT_NONE
         }
         "mica" => {
             disable_acrylic(hwnd);
-            set_backdrop(hwnd, 2);
+            let _ = set_backdrop(hwnd, 2); // DWMSBT_MAINWINDOW (Mica)
+        }
+        "blur" => {
+            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO (avoid blocking SetWindowCompositionAttribute)
+            enable_blur_behind(hwnd);
         }
         _ => {
-            set_backdrop(hwnd, 1);
-            // Smooth frosted-glass alpha: at 20% opacity -> light frosted see-through (alpha ~14),
-            // at 50% -> balanced glass (~72), at 95% -> dense (~192).
-            let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
-            let alpha = (14.0 + t * 186.0).round().clamp(12.0, 200.0) as u8;
-            enable_acrylic(hwnd, alpha, r, g, b);
+            // Native Windows 11 Acrylic (DWMSBT_TRANSIENTWINDOW = 3), fallback to Win10 AccentPolicy
+            disable_acrylic(hwnd);
+            let hr = set_backdrop(hwnd, 3);
+            if hr != 0 {
+                let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
+                let alpha = (14.0 + t * 180.0).round().clamp(12.0, 196.0) as u8;
+                enable_acrylic(hwnd, alpha, r, g, b);
+            }
         }
     }
 }

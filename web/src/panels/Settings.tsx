@@ -264,16 +264,6 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 dataSetting="blurStrength"
                 onChange={(value) => void updateSettings({ blurStrength: value })}
               />
-              <PillSlider
-                label="Прозрачность окна (просвет)"
-                valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
-                min={0.2}
-                max={1}
-                step={0.01}
-                value={Math.max(0.2, settings.windowOpacity)}
-                dataSetting="windowOpacity"
-                onChange={(value) => void updateSettings({ windowOpacity: Math.max(0.2, value) })}
-              />
             </div>
 
             <div className="appearance-subrow">
@@ -309,8 +299,8 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 <p className="muted small">
                   {settings.backgroundFileName
                     ? `Активен: ${settings.backgroundKind === 'video' ? 'видео-фон' : 'изображение/GIF'}`
-                    : settings.blurMode !== 'off' && settings.windowOpacity < 0.99
-                      ? `Прозрачный фон включён (${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%) — видно рабочий стол и окна позади`
+                    : settings.blurMode !== 'off'
+                      ? `Прозрачный фон включён (${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%) — сквозь приложение видно рабочий стол и окна позади`
                       : 'Поставьте свой GIF/фото/видео или сделайте фон прозрачным с просветом на Windows'}
                 </p>
               </div>
@@ -318,29 +308,21 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 <button
                   type="button"
                   data-action="toggleTransparentBg"
-                  className={cn(
-                    'btn sm',
-                    settings.blurMode !== 'off' && settings.windowOpacity < 0.99 ? 'primary' : 'ghost'
-                  )}
+                  className={cn('btn sm', settings.blurMode !== 'off' ? 'primary' : 'ghost')}
                   onClick={() => {
-                    const isCurrentlyTransparent = settings.blurMode !== 'off' && settings.windowOpacity < 0.99;
-                    if (isCurrentlyTransparent) {
-                      void updateSettings({ blurMode: 'off', windowOpacity: 1 });
+                    if (settings.blurMode !== 'off') {
+                      void updateSettings({ blurMode: 'off' });
                     } else {
                       void updateSettings({
-                        blurMode: settings.blurMode === 'off' ? 'acrylic' : settings.blurMode,
-                        windowOpacity: Math.min(0.45, Math.max(0.2, settings.windowOpacity >= 0.95 ? 0.35 : settings.windowOpacity)),
-                        panelOpacity: Math.min(0.55, Math.max(0.2, settings.panelOpacity))
+                        blurMode: 'acrylic',
+                        windowOpacity: settings.windowOpacity >= 0.9 ? 0.35 : Math.max(0.2, settings.windowOpacity),
+                        panelOpacity: Math.min(0.48, Math.max(0.2, settings.panelOpacity))
                       });
                     }
                   }}
                 >
                   <Icon.sparkles size={14} />
-                  <span>
-                    {settings.blurMode !== 'off' && settings.windowOpacity < 0.99
-                      ? 'Прозрачный фон: вкл'
-                      : 'Прозрачный фон'}
-                  </span>
+                  <span>{settings.blurMode !== 'off' ? 'Прозрачный фон: вкл' : 'Прозрачный фон'}</span>
                 </button>
                 <label className="btn sm primary bg-upload-btn">
                   <Icon.download size={14} />
@@ -377,16 +359,16 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               </div>
             </div>
 
-            {settings.blurMode !== 'off' && settings.windowOpacity < 0.99 && (
+            {settings.blurMode !== 'off' && (
               <div className="pill-sliders-stack">
                 <PillSlider
                   label="Прозрачность основного фона (просвет)"
                   valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
                   min={0.2}
-                  max={0.95}
+                  max={1}
                   step={0.01}
-                  value={Math.min(0.95, Math.max(0.2, settings.windowOpacity))}
-                  dataSetting="mainBackgroundOpacity"
+                  value={Math.max(0.2, settings.windowOpacity)}
+                  dataSetting="windowOpacity"
                   onChange={(value) => void updateSettings({ windowOpacity: Math.max(0.2, value) })}
                 />
               </div>
