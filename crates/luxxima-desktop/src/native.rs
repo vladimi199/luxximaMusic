@@ -1,7 +1,12 @@
 use std::ffi::c_void;
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS, HANDLE, HWND};
-use windows_sys::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute};
-use windows_sys::Win32::Graphics::Gdi::{GetStockObject, InvalidateRect, BLACK_BRUSH};
+use windows_sys::Win32::Graphics::Dwm::{
+    DwmEnableBlurBehindWindow, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWM_BB_BLURREGION,
+    DWM_BB_ENABLE, DWM_BLURBEHIND,
+};
+use windows_sys::Win32::Graphics::Gdi::{
+    CreateRectRgn, DeleteObject, GetStockObject, InvalidateRect, BLACK_BRUSH,
+};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
 use windows_sys::Win32::System::Threading::CreateMutexW;
 use windows_sys::Win32::UI::Controls::MARGINS;
@@ -137,13 +142,40 @@ pub fn enable_acrylic(hwnd: isize, alpha: u8, r: u8, g: u8, b: u8) {
     );
 }
 
-pub fn enable_blur_behind(hwnd: isize) {
+pub fn set_dwm_empty_blur_behind(hwnd: isize, enable: bool) {
+    unsafe {
+        if enable {
+            let region = CreateRectRgn(0, 0, -1, -1);
+            let bb = DWM_BLURBEHIND {
+                dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
+                fEnable: 1,
+                hRgnBlur: region,
+                fTransitionOnMaximized: 0,
+            };
+            let _ = DwmEnableBlurBehindWindow(hwnd as HWND, &bb);
+            if !region.is_null() {
+                let _ = DeleteObject(region);
+            }
+        } else {
+            let bb = DWM_BLURBEHIND {
+                dwFlags: DWM_BB_ENABLE,
+                fEnable: 0,
+                hRgnBlur: std::ptr::null_mut(),
+                fTransitionOnMaximized: 0,
+            };
+            let _ = DwmEnableBlurBehindWindow(hwnd as HWND, &bb);
+        }
+    }
+}
+
+pub fn enable_blur_behind(hwnd: isize, alpha: u8, r: u8, g: u8, b: u8) {
+    let color = ((alpha as u32) << 24) | ((b as u32) << 16) | ((g as u32) << 8) | (r as u32);
     apply_accent_policy(
         hwnd,
         AccentPolicy {
             accent_state: AccentState::BlurBehind as i32,
-            accent_flags: 2,
-            gradient_color: 0,
+            accent_flags: 0,
+            gradient_color: color,
             animation_id: 0,
         },
     );
@@ -161,11 +193,19 @@ pub fn disable_acrylic(hwnd: isize) {
     );
 }
 
-pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: &str, theme: &str) {
+pub fn apply_appearance(
+    hwnd: isize,
+    opacity: f64,
+    blur_strength: f64,
+    blur_mode: &str,
+    tint_color: &str,
+    theme: &str,
+) {
     if hwnd == 0 {
         return;
     }
     let clamped = opacity.clamp(0.20, 1.0);
+    let blur_px = blur_strength.clamp(0.0, 60.0);
     let theme_l = theme.trim().to_lowercase();
     let blur_l = blur_mode.trim().to_lowercase();
     let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
@@ -178,30 +218,50 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
     };
 
     // Map 0.20..1.00 opacity to Acrylic alpha 1..205:
-    // at 20% -> alpha=1 (maximum see-through frosted blur of wallpaper & windows behind),
-    // at 50% -> alpha~65 (balanced KDE-style frosted glass),
+    // at 20% -> alpha=1 (maximum see-through of wallpaper & windows behind),
+    // at 50% -> alpha~30 (balanced glass),
     // at 100% -> alpha=205 (dense tinted glass).
     let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
     let alpha = (1.0 + t * t * 204.0).round().clamp(1.0, 205.0) as u8;
 
     match blur_l.as_str() {
         "off" => {
+            set_dwm_empty_blur_behind(hwnd, false);
             disable_acrylic(hwnd);
             let _ = set_backdrop(hwnd, 1); // DWMSBT_NONE
         }
         "mica" => {
+            // Mica requires clearing tao's empty-region DwmEnableBlurBehindWindow first!
+            set_dwm_empty_blur_behind(hwnd, false);
             disable_acrylic(hwnd);
             extend_glass_frame(hwnd);
             let _ = set_backdrop(hwnd, 2); // DWMSBT_MAINWINDOW (Mica)
         }
         "blur" => {
-            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO
-            enable_blur_behind(hwnd);
+            let _ = set_backdrop(hwnd, 0);
+            if blur_px < 1.0 {
+                // 0px blur -> crystal-clear transparent window (no blur at all)
+                disable_acrylic(hwnd);
+                set_dwm_empty_blur_behind(hwnd, true);
+            } else {
+                set_dwm_empty_blur_behind(hwnd, true);
+                enable_blur_behind(hwnd, alpha, r, g, b);
+            }
         }
         _ => {
-            // Acrylic blur behind with live-adjustable alpha (works on Win10 & Win11 with tao transparent window)
-            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO
-            enable_acrylic(hwnd, alpha, r, g, b);
+            // Acrylic mode: 0px -> clear glass (no blur), 1..22px -> softer BlurBehind,
+            // 23..60px -> deep frosted AcrylicBlurBehind with live alpha!
+            let _ = set_backdrop(hwnd, 0);
+            if blur_px < 1.0 {
+                disable_acrylic(hwnd);
+                set_dwm_empty_blur_behind(hwnd, true);
+            } else if blur_px < 23.0 {
+                set_dwm_empty_blur_behind(hwnd, true);
+                enable_blur_behind(hwnd, alpha, r, g, b);
+            } else {
+                set_dwm_empty_blur_behind(hwnd, true);
+                enable_acrylic(hwnd, alpha, r, g, b);
+            }
         }
     }
 }

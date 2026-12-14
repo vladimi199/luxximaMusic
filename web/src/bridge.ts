@@ -14,6 +14,7 @@ export type HostMessage =
       type: 'window';
       action: 'appearance';
       opacity: number;
+      blurStrength: number;
       blurMode: string;
       tintColor: string;
       theme: string;
@@ -64,6 +65,7 @@ export function setWindowOpacity(value: number): void {
 
 export function setWindowAppearance(params: {
   opacity: number;
+  blurStrength?: number;
   blurMode: string;
   tintColor: string;
   theme: string;
@@ -72,6 +74,7 @@ export function setWindowAppearance(params: {
     type: 'window',
     action: 'appearance',
     opacity: Math.min(1, Math.max(0.2, params.opacity)),
+    blurStrength: Math.min(60, Math.max(0, params.blurStrength ?? 28)),
     blurMode: params.blurMode,
     tintColor: params.tintColor,
     theme: params.theme

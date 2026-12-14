@@ -7182,7 +7182,7 @@ body .dotify-shell .now-bar {
   padding: 10px 16px !important;
   background: color-mix(
     in srgb,
-    var(--surface-tint) calc(max(var(--panel-opacity, 0.52), 0.58) * 94%),
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 86%),
     transparent
   ) !important;
   border: 1px solid var(--glass-border) !important;
@@ -7488,6 +7488,61 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 /* When solid (Плотно / blurMode = off), keep a clean opaque backdrop */
 :root[data-transparent-bg="off"] body .dotify-shell:not(.has-custom-bg) .dotify-bg-tint {
   background: var(--stage-tint) !important;
+}
+
+/* Transparent panels + bottom player bar mode:
+   removes panel fills completely while keeping all text, buttons, icons, covers & controls 100% opaque */
+:root[data-transparent-panels="on"] body .dotify-shell .dotify-nav,
+:root[data-transparent-panels="on"] body .dotify-shell .now-bar,
+:root[data-transparent-panels="on"] body .dotify-shell .dotify-main,
+:root[data-transparent-panels="on"] body .dotify-shell .settings-section,
+:root[data-transparent-panels="on"] body .dotify-shell .glass-surface,
+:root[data-transparent-panels="on"] body .dotify-shell .bg-upload-block,
+:root[data-transparent-panels="on"] body .dotify-shell .home-hero,
+:root[data-transparent-panels="on"] body .dotify-shell .track-card,
+:root[data-transparent-panels="on"] body .dotify-shell .playlist-card,
+:root[data-transparent-panels="on"] body .dotify-shell .artist-card,
+:root[data-transparent-panels="on"] body .dotify-shell .vk-connect,
+:root[data-transparent-panels="on"] body .dotify-shell .profile-hero,
+:root[data-transparent-panels="on"] body .dotify-shell .profile-stat-card,
+:root[data-transparent-panels="on"] body .dotify-shell .vk-profile-card,
+:root[data-transparent-panels="on"] body .dotify-shell .palette-card,
+:root[data-transparent-panels="on"] body .dotify-shell .font-card {
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent) !important;
+}
+
+/* Ensure buttons, text, icons & primary controls stay 100% solid and sharp in transparent-panels mode */
+:root[data-transparent-panels="on"] body .dotify-shell .btn,
+:root[data-transparent-panels="on"] body .dotify-shell .pill-choice,
+:root[data-transparent-panels="on"] body .dotify-shell .dotify-status,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-icon-pill,
+:root[data-transparent-panels="on"] body .dotify-shell .play-round,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-active-pill,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-btn-content,
+:root[data-transparent-panels="on"] body .dotify-shell input,
+:root[data-transparent-panels="on"] body .dotify-shell .now-bar button,
+:root[data-transparent-panels="on"] body .dotify-shell .now-bar .time,
+:root[data-transparent-panels="on"] body .dotify-shell .now-bar .strong {
+  opacity: 1 !important;
+}
+
+:root[data-transparent-panels="on"] body .dotify-shell .btn.ghost,
+:root[data-transparent-panels="on"] body .dotify-shell .dotify-status,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-icon-pill {
+  background: color-mix(in srgb, var(--surface-tint) 72%, transparent) !important;
+}
+
+:root[data-transparent-panels="on"] body .dotify-shell .btn.primary,
+:root[data-transparent-panels="on"] body .dotify-shell .play-round,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-active-pill,
+:root[data-transparent-panels="on"] body .dotify-shell .pill-choice.active,
+:root[data-transparent-panels="on"] body .dotify-shell .nav-icon-pill.active {
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
 }
 
 .nav-active-pill {

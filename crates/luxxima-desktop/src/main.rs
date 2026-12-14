@@ -163,13 +163,22 @@ fn main() {
     native::round_corners(hwnd);
 
     let mut cur_opacity = initial_settings.window_opacity.clamp(0.20, 1.0);
+    let mut cur_blur_strength = initial_settings.blur_strength.clamp(0.0, 60.0);
     let mut cur_blur = serde_json::to_string(&initial_settings.blur_mode)
         .unwrap_or_else(|_| "\"acrylic\"".into())
         .trim_matches('"')
         .to_string();
     let mut cur_tint = initial_settings.tint_color.clone();
     let mut cur_theme = initial_settings.theme.clone();
-    apply_vibrancy(&window, hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
+    apply_vibrancy(
+        &window,
+        hwnd,
+        cur_opacity,
+        cur_blur_strength,
+        &cur_blur,
+        &cur_tint,
+        &cur_theme,
+    );
 
     let webview_data_dir = data_dir.join("WebView2");
     let _ = std::fs::create_dir_all(&webview_data_dir);
@@ -314,13 +323,22 @@ fn main() {
             Event::UserEvent(UserEvent::SettingsUpdated(s)) => {
                 window.set_always_on_top(s.always_on_top);
                 cur_opacity = s.window_opacity.clamp(0.20, 1.0);
+                cur_blur_strength = s.blur_strength.clamp(0.0, 60.0);
                 cur_blur = serde_json::to_string(&s.blur_mode)
                     .unwrap_or_else(|_| "\"acrylic\"".into())
                     .trim_matches('"')
                     .to_string();
                 cur_tint = s.tint_color;
                 cur_theme = s.theme;
-                apply_vibrancy(&window, hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
+                apply_vibrancy(
+                    &window,
+                    hwnd,
+                    cur_opacity,
+                    cur_blur_strength,
+                    &cur_blur,
+                    &cur_tint,
+                    &cur_theme,
+                );
             }
             Event::UserEvent(UserEvent::OAuthToken(token)) => {
                 oauth_window = None;
@@ -364,6 +382,7 @@ fn main() {
                                 &window,
                                 hwnd,
                                 cur_opacity,
+                                cur_blur_strength,
                                 &cur_blur,
                                 &cur_tint,
                                 &cur_theme,
@@ -373,6 +392,9 @@ fn main() {
                     ("window", "appearance") => {
                         if let Some(v) = val.get("opacity").and_then(|v| v.as_f64()) {
                             cur_opacity = v.clamp(0.20, 1.0);
+                        }
+                        if let Some(v) = val.get("blurStrength").and_then(|v| v.as_f64()) {
+                            cur_blur_strength = v.clamp(0.0, 60.0);
                         }
                         if let Some(v) = val.get("blurMode").and_then(|v| v.as_str()) {
                             cur_blur = v.to_string();
@@ -387,6 +409,7 @@ fn main() {
                             &window,
                             hwnd,
                             cur_opacity,
+                            cur_blur_strength,
                             &cur_blur,
                             &cur_tint,
                             &cur_theme,
@@ -409,11 +432,12 @@ fn apply_vibrancy(
     _window: &Window,
     hwnd: isize,
     opacity: f64,
+    blur_strength: f64,
     blur_mode: &str,
     tint_color: &str,
     theme: &str,
 ) {
-    native::apply_appearance(hwnd, opacity, blur_mode, tint_color, theme);
+    native::apply_appearance(hwnd, opacity, blur_strength, blur_mode, tint_color, theme);
 }
 
 fn open_oauth_window(
