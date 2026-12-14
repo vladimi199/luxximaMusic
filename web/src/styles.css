@@ -7453,9 +7453,10 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
   color: var(--accent-ink) !important;
 }
 
-/* True see-through transparent main backdrop when enabled (Aкрил / Блюр / Mica) */
-:root[data-transparent-bg="on"] html,
+/* True see-through transparent main backdrop when enabled (Акрил / Блюр / Mica) */
+:root[data-transparent-bg="on"],
 :root[data-transparent-bg="on"] body,
+:root[data-transparent-bg="on"] #root,
 :root[data-transparent-bg="on"] body .dotify-shell {
   background: transparent !important;
 }
@@ -7467,14 +7468,14 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 :root[data-transparent-bg="on"] body .dotify-shell .dotify-bg-tint {
   background: color-mix(
     in srgb,
-    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 82%),
+    var(--stage-tint) calc((var(--window-opacity, 0.72) - 0.2) * 85%),
     transparent
   ) !important;
 }
 
 :root[data-transparent-bg="on"] body .dotify-shell .dotify-main {
   background: transparent !important;
-  border-color: color-mix(in srgb, var(--glass-border) 60%, transparent) !important;
+  border-color: color-mix(in srgb, var(--glass-border) 55%, transparent) !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;

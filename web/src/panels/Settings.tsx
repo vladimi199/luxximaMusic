@@ -362,7 +362,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             {settings.blurMode !== 'off' && (
               <div className="pill-sliders-stack">
                 <PillSlider
-                  label="Прозрачность основного фона (просвет)"
+                  label="Плотность фона (20% — макс. просвет)"
                   valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
                   min={0.2}
                   max={1}

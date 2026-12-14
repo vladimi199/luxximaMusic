@@ -147,7 +147,7 @@ fn main() {
     let mut wb = WindowBuilder::new()
         .with_title("luxxima")
         .with_decorations(false)
-        .with_transparent(true)
+        .with_transparent(false)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(960.0, 620.0))
