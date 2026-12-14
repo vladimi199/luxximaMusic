@@ -80,6 +80,17 @@ export function resolveTheme(theme: Settings['theme']): 'dark' | 'light' {
   return 'dark';
 }
 
+export function computeAccentInk(hex: string): string {
+  const clean = (hex || '').trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#ffffff';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lin = (c: number): number => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return lum > 0.42 ? '#09090b' : '#ffffff';
+}
+
 export function applySettings(settings: Settings): void {
   const root = document.documentElement;
   const resolvedTheme = resolveTheme(settings.theme);
@@ -89,9 +100,12 @@ export function applySettings(settings: Settings): void {
   const safeSat = Math.min(2, Math.max(1, settings.glassSaturation ?? 1.45));
   const safeBgOpacity = Math.min(1, Math.max(0, settings.backgroundOpacity ?? 0.65));
   const safeBgBlur = Math.min(40, Math.max(0, settings.backgroundBlur ?? 6));
+  const accentInk = computeAccentInk(settings.accent);
+  const isTransparentBg = settings.blurMode !== 'off' && safeWindowOpacity < 0.99;
 
   root.style.setProperty('--accent', settings.accent);
   root.style.setProperty('--accent-2', settings.accentSecondary);
+  root.style.setProperty('--accent-ink', accentInk);
   root.style.setProperty('--window-opacity', String(safeWindowOpacity));
   root.style.setProperty('--panel-opacity', String(safePanelOpacity));
   root.style.setProperty('--blur', `${safeBlur}px`);
@@ -107,6 +121,7 @@ export function applySettings(settings: Settings): void {
   root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
   root.dataset.texture = settings.texture ? 'on' : 'off';
   root.dataset.blur = settings.blurMode;
+  root.dataset.transparentBg = isTransparentBg ? 'on' : 'off';
   root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
 
   setWindowAppearance({

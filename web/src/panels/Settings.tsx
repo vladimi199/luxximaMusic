@@ -17,9 +17,9 @@ import type { ThemeName } from '../types';
 const PALETTES = [
   { id: 'neutral', name: 'Neutral', darkAccent: '#ffffff', lightAccent: '#111114', secondary: '#a1a1aa', darkTint: '#0d0d10', lightTint: '#f5f5f7', bar: '#a1a1aa' },
   { id: 'amoled', name: 'AMOLED', darkAccent: '#ffffff', lightAccent: '#09090b', secondary: '#71717a', darkTint: '#000000', lightTint: '#ffffff', bar: '#18181b' },
-  { id: 'crimson', name: 'Crimson', darkAccent: '#ef4444', lightAccent: '#dc2626', secondary: '#f87171', darkTint: '#12080a', lightTint: '#fdf2f2', bar: '#ef4444' },
-  { id: 'nord', name: 'Nord', darkAccent: '#60a5fa', lightAccent: '#2563eb', secondary: '#93c5fd', darkTint: '#0b1019', lightTint: '#f0f5ff', bar: '#60a5fa' },
-  { id: 'violet', name: 'Violet', darkAccent: '#a78bfa', lightAccent: '#7c3aed', secondary: '#c4b5fd', darkTint: '#0e0b16', lightTint: '#f6f3ff', bar: '#a78bfa' }
+  { id: 'crimson', name: 'Crimson', darkAccent: '#dc2626', lightAccent: '#dc2626', secondary: '#f87171', darkTint: '#12080a', lightTint: '#fdf2f2', bar: '#dc2626' },
+  { id: 'nord', name: 'Nord', darkAccent: '#2563eb', lightAccent: '#2563eb', secondary: '#60a5fa', darkTint: '#0b1019', lightTint: '#f0f5ff', bar: '#3b82f6' },
+  { id: 'violet', name: 'Violet', darkAccent: '#7c3aed', lightAccent: '#7c3aed', secondary: '#a78bfa', darkTint: '#0e0b16', lightTint: '#f6f3ff', bar: '#7c3aed' }
 ] as const;
 
 type FontCategory = 'system' | 'modern' | 'serif' | 'mono';
@@ -301,18 +301,47 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             </div>
           </div>
 
-          {/* Свой фон (GIF / фото / видео) */}
+          {/* Свой фон (GIF / фото / видео) + Прозрачность основного фона */}
           <div className="bg-upload-block">
             <div className="appearance-block-head">
               <div>
-                <h4>Свой фон (GIF, фото или видео)</h4>
+                <h4>Основной фон и просвет</h4>
                 <p className="muted small">
                   {settings.backgroundFileName
                     ? `Активен: ${settings.backgroundKind === 'video' ? 'видео-фон' : 'изображение/GIF'}`
-                    : 'Поддерживаются GIF, PNG, JPG, WebP, MP4 и WebM до 50 МБ'}
+                    : settings.blurMode !== 'off' && settings.windowOpacity < 0.99
+                      ? `Прозрачный фон включён (${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%) — видно рабочий стол и окна позади`
+                      : 'Поставьте свой GIF/фото/видео или сделайте фон прозрачным с просветом на Windows'}
                 </p>
               </div>
               <div className="bg-upload-row">
+                <button
+                  type="button"
+                  data-action="toggleTransparentBg"
+                  className={cn(
+                    'btn sm',
+                    settings.blurMode !== 'off' && settings.windowOpacity < 0.99 ? 'primary' : 'ghost'
+                  )}
+                  onClick={() => {
+                    const isCurrentlyTransparent = settings.blurMode !== 'off' && settings.windowOpacity < 0.99;
+                    if (isCurrentlyTransparent) {
+                      void updateSettings({ blurMode: 'off', windowOpacity: 1 });
+                    } else {
+                      void updateSettings({
+                        blurMode: settings.blurMode === 'off' ? 'acrylic' : settings.blurMode,
+                        windowOpacity: Math.min(0.45, Math.max(0.2, settings.windowOpacity >= 0.95 ? 0.35 : settings.windowOpacity)),
+                        panelOpacity: Math.min(0.55, Math.max(0.2, settings.panelOpacity))
+                      });
+                    }
+                  }}
+                >
+                  <Icon.sparkles size={14} />
+                  <span>
+                    {settings.blurMode !== 'off' && settings.windowOpacity < 0.99
+                      ? 'Прозрачный фон: вкл'
+                      : 'Прозрачный фон'}
+                  </span>
+                </button>
                 <label className="btn sm primary bg-upload-btn">
                   <Icon.download size={14} />
                   <span>{bgBusy ? 'Загрузка…' : settings.backgroundFileName ? 'Заменить' : 'Выбрать файл'}</span>
@@ -348,28 +377,45 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               </div>
             </div>
 
-            <div className="pill-sliders-stack">
-              <PillSlider
-                label="Прозрачность своего фона"
-                valueText={`${Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%`}
-                min={0}
-                max={1}
-                step={0.01}
-                value={settings.backgroundOpacity ?? 0.65}
-                dataSetting="backgroundOpacity"
-                onChange={(value) => void updateSettings({ backgroundOpacity: value })}
-              />
-              <PillSlider
-                label="Размытие своего фона"
-                valueText={`${Math.round(settings.backgroundBlur ?? 6)}px`}
-                min={0}
-                max={40}
-                step={1}
-                value={settings.backgroundBlur ?? 6}
-                dataSetting="backgroundBlur"
-                onChange={(value) => void updateSettings({ backgroundBlur: value })}
-              />
-            </div>
+            {settings.blurMode !== 'off' && settings.windowOpacity < 0.99 && (
+              <div className="pill-sliders-stack">
+                <PillSlider
+                  label="Прозрачность основного фона (просвет)"
+                  valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
+                  min={0.2}
+                  max={0.95}
+                  step={0.01}
+                  value={Math.min(0.95, Math.max(0.2, settings.windowOpacity))}
+                  dataSetting="mainBackgroundOpacity"
+                  onChange={(value) => void updateSettings({ windowOpacity: Math.max(0.2, value) })}
+                />
+              </div>
+            )}
+
+            {hasCustomBg && (
+              <div className="pill-sliders-stack">
+                <PillSlider
+                  label="Прозрачность своего фона"
+                  valueText={`${Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%`}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  value={settings.backgroundOpacity ?? 0.65}
+                  dataSetting="backgroundOpacity"
+                  onChange={(value) => void updateSettings({ backgroundOpacity: value })}
+                />
+                <PillSlider
+                  label="Размытие своего фона"
+                  valueText={`${Math.round(settings.backgroundBlur ?? 6)}px`}
+                  min={0}
+                  max={40}
+                  step={1}
+                  value={settings.backgroundBlur ?? 6}
+                  dataSetting="backgroundBlur"
+                  onChange={(value) => void updateSettings({ backgroundBlur: value })}
+                />
+              </div>
+            )}
           </div>
         </section>
 
