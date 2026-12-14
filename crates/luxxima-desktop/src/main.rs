@@ -15,7 +15,7 @@ use tao::{
     dpi::LogicalSize,
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy},
-    platform::windows::{WindowBuilderExtWindows, WindowExtWindows},
+    platform::windows::WindowExtWindows,
     window::{Icon as WindowIcon, Window, WindowBuilder},
 };
 use tray_icon::{
@@ -148,7 +148,6 @@ fn main() {
         .with_title("luxxima")
         .with_decorations(false)
         .with_transparent(true)
-        .with_no_redirection_bitmap(true)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1280.0, 820.0))
         .with_min_inner_size(LogicalSize::new(960.0, 620.0))
@@ -162,7 +161,6 @@ fn main() {
     let hwnd = window.hwnd();
 
     native::round_corners(hwnd);
-    native::extend_glass_frame(hwnd);
 
     let mut cur_opacity = initial_settings.window_opacity.clamp(0.20, 1.0);
     let mut cur_blur = serde_json::to_string(&initial_settings.blur_mode)
@@ -171,7 +169,7 @@ fn main() {
         .to_string();
     let mut cur_tint = initial_settings.tint_color.clone();
     let mut cur_theme = initial_settings.theme.clone();
-    native::apply_appearance(hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
+    apply_vibrancy(&window, hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
 
     let webview_data_dir = data_dir.join("WebView2");
     let _ = std::fs::create_dir_all(&webview_data_dir);
@@ -322,7 +320,7 @@ fn main() {
                     .to_string();
                 cur_tint = s.tint_color;
                 cur_theme = s.theme;
-                native::apply_appearance(hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
+                apply_vibrancy(&window, hwnd, cur_opacity, &cur_blur, &cur_tint, &cur_theme);
             }
             Event::UserEvent(UserEvent::OAuthToken(token)) => {
                 oauth_window = None;
@@ -362,7 +360,8 @@ fn main() {
                     ("window", "opacity") => {
                         if let Some(v) = val.get("value").and_then(|v| v.as_f64()) {
                             cur_opacity = v.clamp(0.20, 1.0);
-                            native::apply_appearance(
+                            apply_vibrancy(
+                                &window,
                                 hwnd,
                                 cur_opacity,
                                 &cur_blur,
@@ -384,7 +383,8 @@ fn main() {
                         if let Some(v) = val.get("theme").and_then(|v| v.as_str()) {
                             cur_theme = v.to_string();
                         }
-                        native::apply_appearance(
+                        apply_vibrancy(
+                            &window,
                             hwnd,
                             cur_opacity,
                             &cur_blur,
@@ -403,6 +403,59 @@ fn main() {
             _ => {}
         }
     });
+}
+
+fn parse_rgb(hex: &str, fallback: (u8, u8, u8)) -> (u8, u8, u8) {
+    let v = hex.trim().trim_start_matches('#');
+    if v.len() != 6 {
+        return fallback;
+    }
+    match (
+        u8::from_str_radix(&v[0..2], 16).ok(),
+        u8::from_str_radix(&v[2..4], 16).ok(),
+        u8::from_str_radix(&v[4..6], 16).ok(),
+    ) {
+        (Some(r), Some(g), Some(b)) => (r, g, b),
+        _ => fallback,
+    }
+}
+
+fn apply_vibrancy(
+    window: &Window,
+    hwnd: isize,
+    opacity: f64,
+    blur_mode: &str,
+    tint_color: &str,
+    theme: &str,
+) {
+    let clamped = opacity.clamp(0.20, 1.0);
+    let theme_l = theme.trim().to_lowercase();
+    let blur_l = blur_mode.trim().to_lowercase();
+    let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
+    native::use_immersive_dark_mode(hwnd, !is_light);
+
+    let (r, g, b) = if is_light {
+        (0xF5u8, 0xF5u8, 0xF7u8)
+    } else {
+        parse_rgb(tint_color, (0x0A, 0x0A, 0x0C))
+    };
+
+    let _ = window_vibrancy::clear_acrylic(window);
+    let _ = window_vibrancy::clear_blur(window);
+    let _ = window_vibrancy::clear_mica(window);
+
+    let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
+    let alpha = (18.0 + t * 182.0).round().clamp(16.0, 200.0) as u8;
+
+    let res = match blur_l.as_str() {
+        "off" => Ok(()),
+        "mica" => window_vibrancy::apply_mica(window, Some(!is_light)),
+        "blur" => window_vibrancy::apply_blur(window, Some((r, g, b, alpha))),
+        _ => window_vibrancy::apply_acrylic(window, Some((r, g, b, alpha))),
+    };
+    if let Err(e) = res {
+        log_startup(&format!("window_vibrancy({blur_l}) error: {e}"));
+    }
 }
 
 fn open_oauth_window(
