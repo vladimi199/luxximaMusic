@@ -172,14 +172,12 @@ pub fn apply_appearance(hwnd: isize, opacity: f64, blur_mode: &str, tint_color: 
             enable_blur_behind(hwnd);
         }
         _ => {
-            // Native Windows 11 Acrylic (DWMSBT_TRANSIENTWINDOW = 3), fallback to Win10 AccentPolicy
-            disable_acrylic(hwnd);
-            let hr = set_backdrop(hwnd, 3);
-            if hr != 0 {
-                let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
-                let alpha = (14.0 + t * 180.0).round().clamp(12.0, 196.0) as u8;
-                enable_acrylic(hwnd, alpha, r, g, b);
-            }
+            // Acrylic blur behind with live-adjustable alpha (20%..100%) so desktop wallpaper
+            // and windows behind luxxima shine through with smooth frosted blur (like KDE/Win11).
+            let _ = set_backdrop(hwnd, 0); // DWMSBT_AUTO so it doesn't override AccentPolicy
+            let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
+            let alpha = (10.0 + t * 195.0).round().clamp(10.0, 205.0) as u8;
+            enable_acrylic(hwnd, alpha, r, g, b);
         }
     }
 }

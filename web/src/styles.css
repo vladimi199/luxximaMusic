@@ -7481,6 +7481,14 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
   -webkit-backdrop-filter: none !important;
 }
 
+:root[data-transparent-bg="on"] .appearance-settings .settings-section {
+  background: color-mix(
+    in srgb,
+    var(--surface-tint) calc(var(--panel-opacity, 0.52) * 58%),
+    transparent
+  ) !important;
+}
+
 /* When solid (Плотно / blurMode = off), keep a clean opaque backdrop */
 :root[data-transparent-bg="off"] body .dotify-shell:not(.has-custom-bg) .dotify-bg-tint {
   background: var(--stage-tint) !important;
