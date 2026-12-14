@@ -255,8 +255,8 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 onChange={(value) => void updateSettings({ panelOpacity: Math.max(0.2, value) })}
               />
               <PillSlider
-                label="Размытие стекла"
-                valueText={`${Math.round(settings.blurStrength)}px`}
+                label="Размытие стекла (0px — без размытия)"
+                valueText={settings.blurStrength <= 0 ? '0px (чётко)' : `${Math.round(settings.blurStrength)}px`}
                 min={0}
                 max={60}
                 step={1}
@@ -264,6 +264,24 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 dataSetting="blurStrength"
                 onChange={(value) => void updateSettings({ blurStrength: value })}
               />
+            </div>
+
+            <div className="appearance-subrow">
+              <div>
+                <span className="muted small">Прозрачные плашки и плеер</span>
+                <p className="muted small" style={{ margin: '2px 0 0', fontSize: '0.78em' }}>
+                  Убирает фон у всех карточек, шапки и нижнего плеера — текст и кнопки остаются чёткими
+                </p>
+              </div>
+              <button
+                type="button"
+                data-action="toggleTransparentPanels"
+                className={cn('btn sm', settings.transparentPanels ? 'primary' : 'ghost')}
+                onClick={() => void updateSettings({ transparentPanels: !settings.transparentPanels })}
+              >
+                <Icon.sparkles size={14} />
+                <span>{settings.transparentPanels ? 'Включено' : 'Включить'}</span>
+              </button>
             </div>
 
             <div className="appearance-subrow">

@@ -69,7 +69,8 @@ export const DEFAULT_SETTINGS: Settings = {
   backgroundFileName: null,
   backgroundKind: 'none',
   backgroundOpacity: 0.65,
-  backgroundBlur: 6
+  backgroundBlur: 6,
+  transparentPanels: false
 };
 
 export function resolveTheme(theme: Settings['theme']): 'dark' | 'light' {
@@ -122,10 +123,12 @@ export function applySettings(settings: Settings): void {
   root.dataset.texture = settings.texture ? 'on' : 'off';
   root.dataset.blur = settings.blurMode;
   root.dataset.transparentBg = isTransparentBg ? 'on' : 'off';
+  root.dataset.transparentPanels = settings.transparentPanels ? 'on' : 'off';
   root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
 
   setWindowAppearance({
     opacity: safeWindowOpacity,
+    blurStrength: safeBlur,
     blurMode: settings.blurMode,
     tintColor: settings.tintColor,
     theme: resolvedTheme

@@ -166,6 +166,8 @@ pub struct AppSettings {
     pub background_kind: String,
     pub background_opacity: f64,
     pub background_blur: f64,
+    #[serde(default)]
+    pub transparent_panels: bool,
 }
 
 impl Default for AppSettings {
@@ -195,6 +197,7 @@ impl Default for AppSettings {
             background_kind: "none".to_string(),
             background_opacity: 0.65,
             background_blur: 6.0,
+            transparent_panels: false,
         }
     }
 }

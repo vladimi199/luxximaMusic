@@ -76,6 +76,7 @@ export interface Settings {
   backgroundKind?: 'none' | 'image' | 'video';
   backgroundOpacity?: number;
   backgroundBlur?: number;
+  transparentPanels?: boolean;
 }
 
 export interface LibraryResponse {
