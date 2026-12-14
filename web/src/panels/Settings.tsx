@@ -315,8 +315,8 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                     } else {
                       void updateSettings({
                         blurMode: 'acrylic',
-                        windowOpacity: settings.windowOpacity >= 0.9 ? 0.35 : Math.max(0.2, settings.windowOpacity),
-                        panelOpacity: Math.min(0.48, Math.max(0.2, settings.panelOpacity))
+                        windowOpacity: 0.25,
+                        panelOpacity: 0.32
                       });
                     }
                   }}
