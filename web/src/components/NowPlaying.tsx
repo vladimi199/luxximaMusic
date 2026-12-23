@@ -5,14 +5,13 @@ import { useApp, usePlayer } from '../store';
 import { Icon } from '../icons';
 import { cn, formatTime } from '../format';
 import { Cover } from './TrackList';
+import { GlassPanel, LiquidScrubber } from './LiquidGlass';
 
 export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): React.JSX.Element {
   const player = usePlayer();
-  const { likes, toggleLike, toast } = useApp();
+  const { likes, toggleLike, toast, settings } = useApp();
   const [saving, setSaving] = useState(false);
   const current = player.current;
-  const percent = player.duration > 0 ? Math.min(100, (player.position / player.duration) * 100) : 0;
-  const volPercent = Math.round(Math.min(1, Math.max(0, player.volume)) * 100);
   const liked = current ? likes.has(current.key) : false;
 
   const saveOffline = async (): Promise<void> => {
@@ -36,7 +35,11 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
   };
 
   return (
-    <footer className="now-bar">
+    <GlassPanel
+      as="footer"
+      className="now-bar"
+      options={{ bezel: 18, depth: 20, gap: 8, blur: Math.round((settings.blurStrength ?? 14) * 0.35), shine: 0.28, shade: 0.08 }}
+    >
       <div className="now-bar-track">
         {current ? (
           <>
@@ -122,19 +125,16 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
 
         <div className="now-bar-progress">
           <span className="time">{formatTime(player.position)}</span>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${percent}%` }} />
-            <input
-              type="range"
-              min={0}
-              max={Math.max(player.duration, 1)}
-              step={0.5}
-              value={Math.min(player.position, player.duration || 0)}
-              onChange={(event) => player.seek(Number(event.target.value))}
-              disabled={!current}
-              aria-label="Позиция воспроизведения"
-            />
-          </div>
+          <LiquidScrubber
+            min={0}
+            max={Math.max(player.duration, 1)}
+            step={0.5}
+            value={Math.min(player.position, player.duration || 0)}
+            disabled={!current}
+            ariaLabel="Позиция воспроизведения"
+            onChange={(val) => player.seek(val)}
+            className="now-progress-scrubber"
+          />
           <span className="time">{formatTime(player.duration)}</span>
         </div>
       </div>
@@ -145,23 +145,20 @@ export function NowPlaying({ onOpenPlayer }: { onOpenPlayer: () => void }): Reac
         </span>
         <div className="now-volume-wrap">
           <Icon.volume size={15} />
-          <div className="now-vol-pill" style={{ '--pct': `${volPercent}%` } as React.CSSProperties}>
-            <div className="now-vol-fill" aria-hidden="true" />
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={player.volume}
-              onChange={(event) => player.setVolume(Number(event.target.value))}
-              aria-label="Громкость"
-            />
-          </div>
+          <LiquidScrubber
+            min={0}
+            max={1}
+            step={0.01}
+            value={player.volume}
+            ariaLabel="Громкость"
+            onChange={(val) => player.setVolume(val)}
+            className="now-vol-scrubber"
+          />
         </div>
         <button type="button" className="icon-btn now-ctrl" onClick={onOpenPlayer} title="Открыть плеер и очередь">
           <Icon.queue size={16} />
         </button>
       </div>
-    </footer>
+    </GlassPanel>
   );
 }

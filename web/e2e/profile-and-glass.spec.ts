@@ -18,13 +18,16 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.profile-stats')).toBeVisible();
   await expect(page.locator('.profile-stat-card')).toHaveCount(4);
 
-  // 2. Переход в отдельную страницу VK-профиля
+  // 2. Переход в отдельную страницу VK-профиля и авто-вырезание токена из ссылки
   await page.getByRole('button', { name: 'VK', exact: true }).click();
   await expect(page.locator('.vk-profile-view')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('.vk-profile-card')).toBeVisible();
-  await expect(page.locator('.vk-profile-view input[placeholder*="access_token"]')).toBeVisible();
+  const vkTokenInput = page.locator('.vk-profile-view input[placeholder*="access_token"]');
+  await expect(vkTokenInput).toBeVisible();
+  await vkTokenInput.fill('https://oauth.vk.ru/blank.html#access_token=vk1.a.E2E_EXTRACTED_TOKEN_999&expires_in=0&user_id=1');
+  await expect(vkTokenInput).toHaveValue('vk1.a.E2E_EXTRACTED_TOKEN_999');
 
-  // 3. Настройки прозрачности окна (минимум 20%), переключение темы и матового стекла
+  // 3. Настройки прозрачности окна (минимум 20%), Liquid Glass, размытия и прозрачных плашек
   await page.getByRole('button', { name: 'Настройки', exact: true }).click();
   await page.locator('button[data-theme-choice="light"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -32,14 +35,28 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   const opacitySlider = page.locator('input[data-setting="windowOpacity"]');
-  await expect(opacitySlider).toBeVisible();
+  await expect(opacitySlider).toBeAttached();
   await expect(opacitySlider).toHaveAttribute('min', '0.2');
 
-  await opacitySlider.fill('0.35');
+  await opacitySlider.fill('0.35', { force: true });
   await opacitySlider.dispatchEvent('input');
   await opacitySlider.dispatchEvent('change');
 
   await expect(page.locator('html')).toHaveCSS('--window-opacity', '0.35');
+
+  const blurSlider = page.locator('input[data-setting="blurStrength"]');
+  await expect(blurSlider).toBeAttached();
+  await blurSlider.fill('24', { force: true });
+  await blurSlider.dispatchEvent('input');
+  await blurSlider.dispatchEvent('change');
+  await expect(page.locator('html')).toHaveCSS('--blur', '24px');
+
+  const transparentSwitch = page.locator('[data-action="toggleTransparentPanels"]');
+  await expect(transparentSwitch).toBeVisible();
+  await transparentSwitch.click();
+  await expect(page.locator('html')).toHaveAttribute('data-transparent-panels', 'on');
+  await transparentSwitch.click();
+  await expect(page.locator('html')).toHaveAttribute('data-transparent-panels', 'off');
 
   // Перезагрузка подтверждает сохранение настроек
   await page.reload();
@@ -60,13 +77,13 @@ test('профиль приложения, VK-профиль и настройк
   await expect(page.locator('.dotify-custom-bg img')).toBeVisible({ timeout: 10_000 });
 
   const bgOpacity = page.locator('input[data-setting="backgroundOpacity"]');
-  await bgOpacity.fill('0.45');
+  await bgOpacity.fill('0.45', { force: true });
   await bgOpacity.dispatchEvent('input');
   await bgOpacity.dispatchEvent('change');
   await expect(page.locator('html')).toHaveCSS('--bg-media-opacity', '0.45');
 
   const bgBlur = page.locator('input[data-setting="backgroundBlur"]');
-  await bgBlur.fill('14');
+  await bgBlur.fill('14', { force: true });
   await bgBlur.dispatchEvent('input');
   await bgBlur.dispatchEvent('change');
   await expect(page.locator('html')).toHaveCSS('--bg-media-blur', '14px');

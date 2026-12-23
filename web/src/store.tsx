@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { api, ApiError, streamUrl } from './api';
 import { setAlwaysOnTop, setWindowAppearance } from './bridge';
+import { glass } from './lib/liquid-glass';
 import type { AppMe, AuthInfo, CatalogHome, LibraryResponse, Settings, Track } from './types';
 
 interface Toast {
@@ -97,7 +98,7 @@ export function applySettings(settings: Settings): void {
   const resolvedTheme = resolveTheme(settings.theme);
   const safeWindowOpacity = Math.min(1, Math.max(0.2, settings.windowOpacity ?? 0.72));
   const safePanelOpacity = Math.min(1, Math.max(0.2, settings.panelOpacity ?? 0.52));
-  const safeBlur = Math.min(60, Math.max(0, settings.blurStrength ?? 28));
+  const safeBlur = Math.min(40, Math.max(0, settings.blurStrength ?? 14));
   const safeSat = Math.min(2, Math.max(1, settings.glassSaturation ?? 1.45));
   const safeBgOpacity = Math.min(1, Math.max(0, settings.backgroundOpacity ?? 0.65));
   const safeBgBlur = Math.min(40, Math.max(0, settings.backgroundBlur ?? 6));
@@ -111,6 +112,11 @@ export function applySettings(settings: Settings): void {
   root.style.setProperty('--panel-opacity', String(safePanelOpacity));
   root.style.setProperty('--blur', `${safeBlur}px`);
   root.style.setProperty('--glass-sat', String(safeSat));
+  // Bind live @millkivey/liquid-glass optical CSS variables
+  root.style.setProperty('--glass-blur', String(Math.round(safeBlur * 0.45)));
+  root.style.setProperty('--glass-saturate', String(safeSat));
+  root.style.setProperty('--glass-accent', settings.accent);
+  root.style.setProperty('--glass-tone', resolvedTheme);
   root.style.setProperty('--bg-media-opacity', String(safeBgOpacity));
   root.style.setProperty('--bg-media-blur', `${safeBgBlur}px`);
   root.style.setProperty('--texture-opacity', settings.texture ? '1' : '0');
@@ -125,6 +131,15 @@ export function applySettings(settings: Settings): void {
   root.dataset.transparentBg = isTransparentBg ? 'on' : 'off';
   root.dataset.transparentPanels = settings.transparentPanels ? 'on' : 'off';
   root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
+
+  // Refresh live Liquid Glass filters immediately when blur, theme, or accent changes
+  requestAnimationFrame(() => {
+    document
+      .querySelectorAll('.lg-surface, .lg-tabs-bar, .lg-slider-control, .lg-scrubber-control, .lg-switch-control')
+      .forEach((node) => {
+        glass.get(node)?.refresh();
+      });
+  });
 
   setWindowAppearance({
     opacity: safeWindowOpacity,

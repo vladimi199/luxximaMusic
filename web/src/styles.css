@@ -608,20 +608,20 @@ ul {
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: var(--accent) var(--paper-sunk);
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
 }
 
 .panel-scroll::-webkit-scrollbar {
-  width: 10px;
+  width: 6px;
 }
 
 .panel-scroll::-webkit-scrollbar-track {
-  background: var(--paper-sunk);
+  background: transparent;
 }
 
 .panel-scroll::-webkit-scrollbar-thumb {
-  background: var(--accent);
-  border: 3px solid var(--paper-sunk);
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px;
 }
 
 .count-pill {
@@ -6649,26 +6649,14 @@ body .dotify-shell select {
   color: var(--ink) !important;
 }
 
-/* 3. Unified Rounded Pill Range Sliders (Player, NowPlaying, Mix) */
-body .dotify-shell input[type="range"] {
+/* 3. Scoped range sliders (never override @millkivey/liquid-glass .lg-slider / .lg-scrubber inputs!) */
+body .dotify-shell input[type="range"]:not(.lg-slider input):not(.lg-scrubber input) {
   -webkit-appearance: none;
   appearance: none;
-  height: 10px;
+  height: 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 16%, transparent) !important;
   outline: none;
-  cursor: pointer;
-}
-
-body .dotify-shell input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--accent) !important;
-  border: 2px solid var(--surface-tint);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
 
@@ -7449,8 +7437,19 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
   color: var(--accent-ink) !important;
 }
 
-/* True see-through transparent main backdrop when enabled (Акрил / Блюр / Mica) */
-:root[data-transparent-bg="on"],
+/* In standalone browser mode (Playwright / Edge preview without Win32 Acrylic),
+   provide a real dark/light backdrop behind transparent mode so dark-theme text is readable.
+   WebView2 desktop app (data-platform="webview") stays 100% transparent for Windows see-through! */
+:root[data-platform="browser"][data-theme="dark"] {
+  background: radial-gradient(circle at 18% 12%, #1d1f2b 0%, #0d0e14 55%, #07080c 100%) !important;
+}
+
+:root[data-platform="browser"][data-theme="light"] {
+  background: radial-gradient(circle at 18% 12%, #e6edf8 0%, #eef1f6 55%, #e2e7f0 100%) !important;
+}
+
+/* True see-through transparent main backdrop when enabled (Liquid Glass / Mica) */
+:root[data-transparent-bg="on"]:not([data-platform="browser"]),
 :root[data-transparent-bg="on"] body,
 :root[data-transparent-bg="on"] #root,
 :root[data-transparent-bg="on"] body .dotify-shell {
@@ -7523,7 +7522,10 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 :root[data-transparent-panels="on"] body .dotify-shell .play-round,
 :root[data-transparent-panels="on"] body .dotify-shell .nav-active-pill,
 :root[data-transparent-panels="on"] body .dotify-shell .nav-btn-content,
-:root[data-transparent-panels="on"] body .dotify-shell input,
+:root[data-transparent-panels="on"] body .dotify-shell input[type="text"],
+:root[data-transparent-panels="on"] body .dotify-shell input[type="password"],
+:root[data-transparent-panels="on"] body .dotify-shell input[type="search"],
+:root[data-transparent-panels="on"] body .dotify-shell input[type="email"],
 :root[data-transparent-panels="on"] body .dotify-shell .now-bar button,
 :root[data-transparent-panels="on"] body .dotify-shell .now-bar .time,
 :root[data-transparent-panels="on"] body .dotify-shell .now-bar .strong {
@@ -7543,6 +7545,212 @@ body .dotify-shell .nav-btn.active .nav-btn-content {
 :root[data-transparent-panels="on"] body .dotify-shell .nav-icon-pill.active {
   background: var(--accent) !important;
   color: var(--accent-ink) !important;
+}
+
+/* ==========================================================================
+   Liquid Glass v2 (@millkivey/liquid-glass) Integration & Polish
+   ========================================================================== */
+
+/* Eliminate double nested scrollbar and bottom clipping inside embedded Settings view */
+body .dotify-shell .dotify-embed .settings-panel {
+  height: auto !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+body .dotify-shell .dotify-embed .settings-panel .panel-scroll {
+  overflow: visible !important;
+  height: auto !important;
+  padding: 0 0 48px !important;
+}
+
+/* Liquid Glass Slider (clean label header + full-width refracting water-drop track) */
+.lg-slider-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.lg-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lg-slider-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.lg-slider-control {
+  width: 100%;
+  height: 28px;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+/* Guarantee the hidden native input inside lg-slider / lg-scrubber / lg-switch stays full-size and invisible */
+body .dotify-shell .lg-slider input[type="range"],
+body .dotify-shell .lg-scrubber input[type="range"],
+body .dotify-shell .lg-switch input[type="checkbox"] {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  opacity: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  cursor: pointer !important;
+}
+
+/* Liquid Glass Scrubber (NowPlaying progress + volume + PlayerView) */
+.now-progress-scrubber {
+  flex: 1;
+  min-width: 120px;
+  height: 24px;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.now-vol-scrubber {
+  width: 96px;
+  height: 24px;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+.player-scrubber {
+  flex: 1;
+  height: 26px;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.player-vol-scrubber {
+  width: 140px;
+  height: 24px;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+/* Liquid Glass Switch */
+.lg-switch-control {
+  flex-shrink: 0;
+  --glass-accent: var(--accent);
+  --glass-track: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+
+/* Liquid Glass Top Navigation Tabs (refracting moving loupe drop) */
+body .dotify-shell .lg-tabs-bar.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  --glass-accent: var(--accent);
+  --glass-pill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+body .dotify-shell .lg-tabs-bar .nav-btn {
+  position: relative;
+  border-radius: 999px;
+  padding: 7px 13px;
+  color: var(--ink) !important;
+  background: transparent !important;
+}
+
+body .dotify-shell .lg-tabs-bar .nav-btn.active {
+  color: var(--accent) !important;
+  font-weight: 700;
+}
+
+body .dotify-shell .lg-tabs-bar .nav-btn.active svg,
+body .dotify-shell .lg-tabs-bar .nav-btn.active .nav-btn-content {
+  color: var(--accent) !important;
+}
+
+/* Dark theme contrast when accent is pure white or black */
+:root[data-theme="dark"] body .dotify-shell .lg-tabs-bar {
+  --glass-pill: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme="light"] body .dotify-shell .lg-tabs-bar {
+  --glass-pill: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.06));
+}
+
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-pill,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-drop,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-shadow,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-veil,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-float,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-top,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-wash,
+body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-stage {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Crisp contrast for top-right profile avatar in both Light and Dark themes */
+body .dotify-shell .nav-avatar {
+  background: color-mix(in srgb, var(--ink) 10%, transparent) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--glass-border) !important;
+  font-weight: 700;
+}
+
+/* Active track row: soft accent tint with crisp readable text in both themes */
+body .dotify-shell .track-row.is-active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+body .dotify-shell .track-row.is-active .track-title,
+body .dotify-shell .track-row.is-active .track-play {
+  color: var(--ink) !important;
+}
+
+body .dotify-shell .track-row.is-active .track-artist,
+body .dotify-shell .track-row.is-active .track-duration,
+body .dotify-shell .track-row.is-active .track-index,
+body .dotify-shell .track-row.is-active .track-genre,
+body .dotify-shell .track-row.is-active .badge {
+  color: color-mix(in srgb, var(--ink) 78%, transparent) !important;
+  border-color: color-mix(in srgb, var(--ink) 24%, transparent) !important;
+}
+
+/* Liquid Glass Surface panels inherit live unitless --glass-blur from :root */
+body .dotify-shell .now-bar {
+  height: auto !important;
+  min-height: 76px !important;
+  padding: 10px 20px 12px !important;
+}
+
+body .dotify-shell .now-bar-center {
+  gap: 2px !important;
+}
+
+:root[data-transparent-panels="on"] body .dotify-shell .lg-surface .lg-tint {
+  opacity: 0 !important;
+}
+
+:root[data-transparent-panels="on"] body .dotify-shell .lg-slider-field {
+  background: color-mix(in srgb, var(--surface-tint) 18%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .nav-active-pill {

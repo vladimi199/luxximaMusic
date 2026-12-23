@@ -12,7 +12,9 @@ import { VkProfileView } from './panels/VkProfile';
 import { SettingsPanel } from './panels/Settings';
 import { Dock } from './components/Dock';
 import { loadLayout, saveLayout, type LayoutState } from './layout';
-import { closeWindow, maximize, minimize, onHostMessage, startDrag } from './bridge';
+import { closeWindow, maximize, minimize, onHostMessage, openVkOAuth, startDrag } from './bridge';
+import { GlassPanel, GlassTabs, LiquidScrubber } from './components/LiquidGlass';
+import { extractVkToken } from './lib/liquid-glass';
 import type { CatalogAlbumDetail, MixItem, Playlist, Track } from './types';
 
 type View = 'home' | 'search' | 'library' | 'playlists' | 'mix' | 'player' | 'album' | 'dock' | 'profile' | 'vk' | 'settings';
@@ -203,8 +205,10 @@ export function DotifyShell(): React.JSX.Element {
       )}
       <div className="dotify-bg-tint" />
 
-      <header
+      <GlassPanel
+        as="header"
         className="dotify-nav"
+        options={{ bezel: 16, depth: 18, gap: 8, blur: Math.round((settings.blurStrength ?? 14) * 0.35), shine: 0.28, shade: 0.08 }}
         onMouseDown={(event) => {
           if (event.button !== 0) return;
           if ((event.target as HTMLElement).closest('button, input, a, select')) return;
@@ -219,7 +223,11 @@ export function DotifyShell(): React.JSX.Element {
           <img src="/logo.png" alt="luxxima" className="nav-brand-logo" width={22} height={22} />
           <span>luxxima</span>
         </div>
-        <nav className="top-nav" aria-label="Разделы">
+        <GlassTabs
+          className={cn('top-nav', NAV.some((i) => i.id === view) && 'has-active')}
+          aria-label="Разделы"
+          activeKey={view}
+        >
           {NAV.map((item) => {
             const PanelIcon = Icon[item.icon];
             const active = view === item.id;
@@ -236,14 +244,6 @@ export function DotifyShell(): React.JSX.Element {
                   setView(item.id);
                 }}
               >
-                {active && (
-                  <motion.span
-                    layoutId="nav-active-pill"
-                    className="nav-active-pill"
-                    transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="nav-btn-content">
                   <PanelIcon size={17} />
                   <span>{item.label}</span>
@@ -251,7 +251,7 @@ export function DotifyShell(): React.JSX.Element {
               </button>
             );
           })}
-        </nav>
+        </GlassTabs>
         <div className="nav-right">
           <button
             type="button"
@@ -290,7 +290,7 @@ export function DotifyShell(): React.JSX.Element {
             <button type="button" onClick={closeWindow} aria-label="Закрыть"><Icon.x size={14} /></button>
           </div>
         </div>
-      </header>
+      </GlassPanel>
 
       <main className="dotify-main">
         <AnimatePresence mode="wait">
@@ -525,10 +525,22 @@ function VkConnect(): React.JSX.Element {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const handleTokenInput = (raw: string): void => {
+    const extracted = extractVkToken(raw);
+    if (raw.includes('access_token=') && extracted && extracted !== raw.trim()) {
+      setToken(extracted);
+      toast('Токен автоматически вырезан из ссылки VK', 'info');
+      return;
+    }
+    setToken(raw);
+  };
+
   const connect = async (): Promise<void> => {
+    const clean = extractVkToken(token);
+    if (!clean) return;
     setBusy(true);
     try {
-      await api.token(token.trim());
+      await api.token(clean);
       await refreshAuth();
       await refreshMe();
       await refreshLibrary();
@@ -555,27 +567,35 @@ function VkConnect(): React.JSX.Element {
 
   return (
     <>
-    <section className="vk-connect">
+    <GlassPanel as="section" className="vk-connect" options={{ bezel: 18, depth: 20, gap: 8, shine: 0.24 }}>
       <div>
         <span className="dotify-kicker">VK Музыка</span>
-        <h2>{auth?.authenticated ? 'Подключено' : 'Подключить по токену'}</h2>
+        <h2>{auth?.authenticated ? 'Подключено' : 'Подключить VK ID или токен'}</h2>
         <p>
           {auth?.authenticated
             ? `${auth.demo ? 'Демо-аккаунт VK' : auth.user?.fullName ?? 'VK'} · лайки и плейлисты попадают в VK Mix`
-            : 'Необязательно. Без VK работают каталог, аккаунт, лайки и локальные плейлисты.'}
+            : 'Войдите через VK ID (токен перехватится сам) или вставьте ссылку/токен — лишнее обрежется автоматически.'}
         </p>
       </div>
       {auth?.authenticated ? (
         <button type="button" className="btn ghost" disabled={busy} onClick={() => void disconnect()}>Отключить VK</button>
       ) : (
         <div className="vk-connect-form">
-          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="access_token с правами audio, offline" type="password" />
-          <button type="button" className="btn primary" disabled={busy || token.trim().length < 20} onClick={() => void connect()}>
+          <input
+            value={token}
+            onChange={(e) => handleTokenInput(e.target.value)}
+            placeholder="Вставьте ссылку blank.html#access_token=… или токен"
+            type="password"
+          />
+          <button type="button" className="btn primary" disabled={busy || extractVkToken(token).length < 10} onClick={() => void connect()}>
             {busy ? 'Проверяем…' : 'Подключить'}
+          </button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={openVkOAuth}>
+            Войти через VK ID
           </button>
         </div>
       )}
-    </section>
+    </GlassPanel>
     {me && (
       <button type="button" className="text-link account-logout" onClick={() => void logoutApp()}>
         Выйти из аккаунта {me.user.displayName}
@@ -1108,14 +1128,14 @@ function PlayerView({ onOpenMix }: { onOpenMix: () => void }): React.JSX.Element
           <p>{current.artist}{current.album ? ` · ${current.album}` : ''}</p>
           <div className="player-time">
             <span>{formatTime(player.position)}</span>
-            <input
-              type="range"
+            <LiquidScrubber
               min={0}
               max={Math.max(1, player.duration)}
               step={0.5}
               value={Math.min(player.position, player.duration || 1)}
-              onChange={(event) => player.seek(Number(event.target.value))}
-              aria-label="Позиция"
+              onChange={(val) => player.seek(val)}
+              ariaLabel="Позиция"
+              className="player-scrubber"
             />
             <span>{formatTime(player.duration)}</span>
           </div>
@@ -1128,14 +1148,14 @@ function PlayerView({ onOpenMix }: { onOpenMix: () => void }): React.JSX.Element
           </div>
           <div className="player-volume">
             <Icon.volume size={16} />
-            <input
-              type="range"
+            <LiquidScrubber
               min={0}
               max={1}
               step={0.01}
               value={player.volume}
-              onChange={(event) => player.setVolume(Number(event.target.value))}
-              aria-label="Громкость"
+              onChange={(val) => player.setVolume(val)}
+              ariaLabel="Громкость"
+              className="player-vol-scrubber"
             />
           </div>
         </div>
