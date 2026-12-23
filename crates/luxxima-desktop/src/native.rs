@@ -168,6 +168,7 @@ pub fn set_dwm_empty_blur_behind(hwnd: isize, enable: bool) {
     }
 }
 
+#[allow(dead_code)]
 pub fn enable_blur_behind(hwnd: isize, alpha: u8, r: u8, g: u8, b: u8) {
     let color = ((alpha as u32) << 24) | ((b as u32) << 16) | ((g as u32) << 8) | (r as u32);
     apply_accent_policy(
@@ -196,7 +197,7 @@ pub fn disable_acrylic(hwnd: isize) {
 pub fn apply_appearance(
     hwnd: isize,
     opacity: f64,
-    blur_strength: f64,
+    _blur_strength: f64,
     blur_mode: &str,
     tint_color: &str,
     theme: &str,
@@ -205,7 +206,6 @@ pub fn apply_appearance(
         return;
     }
     let clamped = opacity.clamp(0.20, 1.0);
-    let blur_px = blur_strength.clamp(0.0, 60.0);
     let theme_l = theme.trim().to_lowercase();
     let blur_l = blur_mode.trim().to_lowercase();
     let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
@@ -217,10 +217,8 @@ pub fn apply_appearance(
         parse_hex(tint_color, (0x0A, 0x0A, 0x0C))
     };
 
-    // Map 0.20..1.00 opacity to Acrylic alpha 1..205:
-    // at 20% -> alpha=1 (maximum see-through of wallpaper & windows behind),
-    // at 50% -> alpha~30 (balanced glass),
-    // at 100% -> alpha=205 (dense tinted glass).
+    // Smooth non-linear curve: 20% -> alpha=1 (maximum translucent Liquid Glass),
+    // 50% -> alpha~30 (balanced glass), 100% -> alpha=205 (dense tinted glass).
     let t = ((clamped - 0.20) / 0.80).clamp(0.0, 1.0);
     let alpha = (1.0 + t * t * 204.0).round().clamp(1.0, 205.0) as u8;
 
@@ -231,37 +229,17 @@ pub fn apply_appearance(
             let _ = set_backdrop(hwnd, 1); // DWMSBT_NONE
         }
         "mica" => {
-            // Mica requires clearing tao's empty-region DwmEnableBlurBehindWindow first!
+            // Mica requires clearing empty-region DwmEnableBlurBehindWindow first.
             set_dwm_empty_blur_behind(hwnd, false);
             disable_acrylic(hwnd);
             extend_glass_frame(hwnd);
             let _ = set_backdrop(hwnd, 2); // DWMSBT_MAINWINDOW (Mica)
         }
-        "blur" => {
-            let _ = set_backdrop(hwnd, 0);
-            if blur_px < 1.0 {
-                // 0px blur -> crystal-clear transparent window (no blur at all)
-                disable_acrylic(hwnd);
-                set_dwm_empty_blur_behind(hwnd, true);
-            } else {
-                set_dwm_empty_blur_behind(hwnd, true);
-                enable_blur_behind(hwnd, alpha, r, g, b);
-            }
-        }
         _ => {
-            // Acrylic mode: 0px -> clear glass (no blur), 1..22px -> softer BlurBehind,
-            // 23..60px -> deep frosted AcrylicBlurBehind with live alpha!
+            // Stable Liquid Glass / Acrylic backdrop (maps legacy "blur" here too)
             let _ = set_backdrop(hwnd, 0);
-            if blur_px < 1.0 {
-                disable_acrylic(hwnd);
-                set_dwm_empty_blur_behind(hwnd, true);
-            } else if blur_px < 23.0 {
-                set_dwm_empty_blur_behind(hwnd, true);
-                enable_blur_behind(hwnd, alpha, r, g, b);
-            } else {
-                set_dwm_empty_blur_behind(hwnd, true);
-                enable_acrylic(hwnd, alpha, r, g, b);
-            }
+            set_dwm_empty_blur_behind(hwnd, true);
+            enable_acrylic(hwnd, alpha, r, g, b);
         }
     }
 }

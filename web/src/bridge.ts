@@ -49,9 +49,12 @@ export function startDrag(): void {
   postToHost({ type: 'window', action: 'drag' });
 }
 
+export const VK_ID_OAUTH_URL =
+  'https://id.vk.ru/auth?return_auth_hash=809a60fc6fdf7e35c8&redirect_uri=https%3A%2F%2Foauth.vk.ru%2Fblank.html&redirect_uri_hash=8b1d8273e9b1de37a7&force_hash=1&app_id=6287487&response_type=token&code_challenge=&code_challenge_method=&scope=408861919&state=';
+
 export function openVkOAuth(): void {
   if (!postToHost({ type: 'auth', action: 'oauth' })) {
-    window.open('https://oauth.vk.com/authorize?client_id=2685278&scope=audio,offline&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&revoke=1', '_blank', 'width=520,height=720');
+    window.open(VK_ID_OAUTH_URL, '_blank', 'width=520,height=740');
   }
 }
 

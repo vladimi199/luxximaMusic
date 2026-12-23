@@ -17,7 +17,7 @@ pub use models::{
 };
 pub use storage::{CacheStore, DataPaths, HistoryStore, LayoutStore, SettingsStore, TrackStats};
 pub use vault::TokenVault;
-pub use vk::{create_demo_session, import_vk_token, VkApiClient, VkApiError};
+pub use vk::{create_demo_session, extract_vk_token, import_vk_token, VkApiClient, VkApiError};
 
 #[cfg(test)]
 mod tests {
@@ -180,5 +180,54 @@ mod tests {
         let wav = demo_wav_for("demo_1");
         assert_eq!(&wav[0..4], b"RIFF");
         assert!(wav.len() > 1000);
+    }
+
+    #[test]
+    fn extract_vk_token_handles_urls_fragments_queries_and_raw_tokens() {
+        assert_eq!(
+            crate::vk::extract_vk_token(
+                "https://oauth.vk.ru/blank.html#access_token=vk1.a.TEST_RU_123&expires_in=0&user_id=42"
+            ),
+            Some("vk1.a.TEST_RU_123".to_string())
+        );
+        assert_eq!(
+            crate::vk::extract_vk_token(
+                "https://oauth.vk.com/blank.html#access_token=vk1.a.TEST_COM_456&expires_in=86400"
+            ),
+            Some("vk1.a.TEST_COM_456".to_string())
+        );
+        assert_eq!(
+            crate::vk::extract_vk_token(
+                "https://oauth.vk.ru/blank.html?access_token=vk1.a.QUERY_789&state=abc"
+            ),
+            Some("vk1.a.QUERY_789".to_string())
+        );
+        assert_eq!(
+            crate::vk::extract_vk_token("access_token=vk1.a.KV_000&expires_in=0"),
+            Some("vk1.a.KV_000".to_string())
+        );
+        assert_eq!(
+            crate::vk::extract_vk_token("  \"vk1.a.QUOTED_999\"  "),
+            Some("vk1.a.QUOTED_999".to_string())
+        );
+        assert_eq!(
+            crate::vk::extract_vk_token("vk1.a.RAW_TOKEN"),
+            Some("vk1.a.RAW_TOKEN".to_string())
+        );
+        assert_eq!(crate::vk::extract_vk_token("   "), None);
+    }
+
+    #[test]
+    fn settings_normalize_maps_legacy_blur_and_clamps_blur_strength() {
+        let legacy = AppSettings {
+            blur_mode: BlurMode::Blur,
+            blur_strength: 99.0,
+            transparent_panels: true,
+            ..AppSettings::default()
+        }
+        .normalize();
+        assert_eq!(legacy.blur_mode, BlurMode::Acrylic);
+        assert!((legacy.blur_strength - 40.0).abs() < 1e-6);
+        assert!(legacy.transparent_panels);
     }
 }

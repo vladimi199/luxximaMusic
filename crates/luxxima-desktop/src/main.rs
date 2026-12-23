@@ -24,7 +24,25 @@ use tray_icon::{
 };
 use wry::{WebContext, WebView, WebViewBuilder};
 
-const VK_OAUTH_URL: &str = "https://oauth.vk.com/authorize?client_id=2685278&scope=audio,offline&redirect_uri=https://oauth.vk.com/blank.html&display=page&response_type=token&revoke=1";
+const VK_OAUTH_URL: &str = "https://id.vk.ru/auth?return_auth_hash=809a60fc6fdf7e35c8&redirect_uri=https%3A%2F%2Foauth.vk.ru%2Fblank.html&redirect_uri_hash=8b1d8273e9b1de37a7&force_hash=1&app_id=6287487&response_type=token&code_challenge=&code_challenge_method=&scope=408861919&state=";
+
+const OAUTH_TOKEN_WATCHER: &str = r#"
+(function() {
+  let sent = false;
+  function check() {
+    if (sent) return;
+    const href = String(window.location.href || '');
+    const m = href.match(/access_token=([^&#\s]+)/);
+    if (m && m[1]) {
+      sent = true;
+      try { window.ipc.postMessage('oauth_token:' + decodeURIComponent(m[1])); } catch (_) {}
+    }
+  }
+  check();
+  window.addEventListener('hashchange', check);
+  setInterval(check, 200);
+})();
+"#;
 
 /// Bridges `web/src/bridge.ts` (`window.chrome.webview.postMessage` / `addEventListener('message', ...)`)
 /// to `wry`'s IPC (`window.ipc.postMessage`) and host event dispatch (`window.__luxximaHostEmit`).
@@ -354,7 +372,7 @@ fn main() {
                 });
                 if res.is_ok() {
                     let _ = webview.evaluate_script(
-                        "window.__luxximaHostEmit && window.__luxximaHostEmit({ type: 'auth', action: 'changed' });",
+                        "window.__luxximaHostEmit && window.__luxximaHostEmit({ type: 'auth-changed' });",
                     );
                 }
             }
@@ -445,17 +463,30 @@ fn open_oauth_window(
     proxy: EventLoopProxy<UserEvent>,
 ) -> Result<(Window, WebView), String> {
     let win = WindowBuilder::new()
-        .with_title("Вход ВКонтакте — luxxima")
-        .with_inner_size(LogicalSize::new(520.0, 720.0))
+        .with_title("Вход VK ID — luxxima")
+        .with_inner_size(LogicalSize::new(520.0, 740.0))
         .build(target)
         .map_err(|e| e.to_string())?;
 
+    let nav_proxy = proxy.clone();
+    let ipc_proxy = proxy;
     let wv = WebViewBuilder::new()
         .with_url(VK_OAUTH_URL)
+        .with_initialization_script(OAUTH_TOKEN_WATCHER)
+        .with_ipc_handler(move |req| {
+            let body = req.body();
+            if let Some(tok) = body.strip_prefix("oauth_token:") {
+                if let Some(clean) = luxxima_core::extract_vk_token(tok) {
+                    let _ = ipc_proxy.send_event(UserEvent::OAuthToken(clean));
+                }
+            }
+        })
         .with_navigation_handler(move |url: String| {
-            if let Some(tok) = extract_access_token(&url) {
-                let _ = proxy.send_event(UserEvent::OAuthToken(tok));
-                return false;
+            if url.contains("access_token=") {
+                if let Some(tok) = luxxima_core::extract_vk_token(&url) {
+                    let _ = nav_proxy.send_event(UserEvent::OAuthToken(tok));
+                    return false;
+                }
             }
             true
         })
@@ -463,16 +494,4 @@ fn open_oauth_window(
         .map_err(|e| e.to_string())?;
 
     Ok((win, wv))
-}
-
-fn extract_access_token(url: &str) -> Option<String> {
-    let (_, frag) = url.split_once('#')?;
-    for pair in frag.split('&') {
-        if let Some((k, v)) = pair.split_once('=') {
-            if k == "access_token" && !v.is_empty() {
-                return Some(v.to_string());
-            }
-        }
-    }
-    None
 }

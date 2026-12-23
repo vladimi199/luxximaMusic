@@ -362,11 +362,47 @@ pub fn create_demo_session() -> AuthSession {
     }
 }
 
+pub fn extract_vk_token(raw: &str) -> Option<String> {
+    let trimmed = raw
+        .trim()
+        .trim_matches(|c| c == '"' || c == '\'' || c == '`')
+        .trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    // Check #fragment or ?query or direct key=value containing access_token=
+    if let Some(pos) = trimmed.find("access_token=") {
+        let rest = &trimmed[pos + "access_token=".len()..];
+        let tok = rest
+            .split(|c| c == '&' || c == '#' || c == ' ' || c == '"' || c == '\'' || c == '\r' || c == '\n')
+            .next()
+            .unwrap_or("")
+            .trim();
+        if !tok.is_empty() {
+            return Some(tok.to_string());
+        }
+        return None;
+    }
+
+    // Reject a bare URL without access_token
+    if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
+        return None;
+    }
+
+    Some(trimmed.to_string())
+}
+
 pub async fn import_vk_token(
     http: reqwest::Client,
     token: &str,
 ) -> Result<AuthSession, VkApiError> {
-    let client = VkApiClient::new(http, token);
+    let clean_token = extract_vk_token(token).ok_or_else(|| VkApiError {
+        code: 5,
+        message: "Не удалось извлечь access_token из переданной строки.".to_string(),
+        method: "auth.token".to_string(),
+    })?;
+    let client = VkApiClient::new(http, &clean_token);
     let user = client.get_user().await?;
     let mut audio_available = true;
     let mut warning = None;
@@ -382,7 +418,7 @@ pub async fn import_vk_token(
         }
     }
     Ok(AuthSession {
-        access_token: token.to_string(),
+        access_token: clean_token,
         user_id: user.id,
         user,
         provider: AuthProvider::ManualToken,

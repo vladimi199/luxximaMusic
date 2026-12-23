@@ -228,9 +228,12 @@ impl AppSettings {
         self.tint_color =
             normalize_color(&self.tint_color, if is_light { "#f5f5f7" } else { "#0a0a0c" });
 
+        if self.blur_mode == BlurMode::Blur {
+            self.blur_mode = BlurMode::Acrylic;
+        }
         self.window_opacity = self.window_opacity.clamp(0.20, 1.0);
         self.panel_opacity = self.panel_opacity.clamp(0.20, 1.0);
-        self.blur_strength = self.blur_strength.clamp(0.0, 60.0);
+        self.blur_strength = self.blur_strength.clamp(0.0, 40.0);
         self.glass_saturation = self.glass_saturation.clamp(1.0, 2.0);
         self.font_size = self.font_size.clamp(11.0, 22.0);
         self.novelty = self.novelty.clamp(0.0, 1.0);

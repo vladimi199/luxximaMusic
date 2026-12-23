@@ -13,6 +13,7 @@ import {
 } from '../layout';
 import { useApp } from '../store';
 import type { ThemeName } from '../types';
+import { GlassPanel, LiquidSlider, LiquidSwitch } from '../components/LiquidGlass';
 
 const PALETTES = [
   { id: 'neutral', name: 'Neutral', darkAccent: '#ffffff', lightAccent: '#111114', secondary: '#a1a1aa', darkTint: '#0d0d10', lightTint: '#f5f5f7', bar: '#a1a1aa' },
@@ -70,47 +71,6 @@ const FONT_SIZES = [
   { value: 20, label: '20' }
 ] as const;
 
-function PillSlider({
-  label,
-  valueText,
-  min,
-  max,
-  step,
-  value,
-  dataSetting,
-  onChange
-}: {
-  label: string;
-  valueText: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  dataSetting?: string;
-  onChange: (next: number) => void;
-}): React.JSX.Element {
-  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
-  return (
-    <div className="pill-slider" style={{ '--pct': `${pct}%` } as React.CSSProperties}>
-      <div className="pill-slider-fill" aria-hidden="true" />
-      <div className="pill-slider-labels" aria-hidden="true">
-        <span>{label}</span>
-        <span>{valueText}</span>
-      </div>
-      <input
-        type="range"
-        aria-label={label}
-        data-setting={dataSetting}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-    </div>
-  );
-}
-
 export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Element {
   const { settings, updateSettings, uploadBackground, clearBackground, auth, logout, toast } = useApp();
   const [workspaces, setWorkspaces] = useState<string[]>(listWorkspaces());
@@ -159,8 +119,8 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
   return (
     <div className="panel settings-panel appearance-settings">
       <div className="panel-scroll">
-        {/* 1. Тема, Цвет и Прозрачность (как в референсе) */}
-        <section className="settings-section glass-surface">
+        {/* 1. Тема, Цвет и Liquid Glass */}
+        <GlassPanel as="section" className="settings-section glass-surface" options={{ bezel: 20, depth: 20, gap: 8, shine: 0.24 }}>
           <div className="appearance-row">
             <div>
               <h3>Тема</h3>
@@ -244,7 +204,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             </div>
 
             <div className="pill-sliders-stack">
-              <PillSlider
+              <LiquidSlider
                 label="Непрозрачность панелей"
                 valueText={`${Math.round(Math.max(0.2, settings.panelOpacity) * 100)}%`}
                 min={0.2}
@@ -254,15 +214,15 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                 dataSetting="panelOpacity"
                 onChange={(value) => void updateSettings({ panelOpacity: Math.max(0.2, value) })}
               />
-              <PillSlider
-                label="Размытие стекла (0px — без размытия)"
-                valueText={settings.blurStrength <= 0 ? '0px (чётко)' : `${Math.round(settings.blurStrength)}px`}
+              <LiquidSlider
+                label="Размытие Liquid Glass"
+                valueText={settings.blurStrength <= 0 ? '0px (чётко)' : `${Math.round(Math.min(40, settings.blurStrength))}px`}
                 min={0}
-                max={60}
+                max={40}
                 step={1}
-                value={settings.blurStrength}
+                value={Math.min(40, Math.max(0, settings.blurStrength))}
                 dataSetting="blurStrength"
-                onChange={(value) => void updateSettings({ blurStrength: value })}
+                onChange={(value) => void updateSettings({ blurStrength: Math.min(40, Math.max(0, value)) })}
               />
             </div>
 
@@ -270,18 +230,15 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               <div>
                 <span className="muted small">Прозрачные плашки и плеер</span>
                 <p className="muted small" style={{ margin: '2px 0 0', fontSize: '0.78em' }}>
-                  Убирает фон у всех карточек, шапки и нижнего плеера — текст и кнопки остаются чёткими
+                  Убирает заливку карточек, шапки и нижнего плеера — текст и кнопки остаются 100% чёткими
                 </p>
               </div>
-              <button
-                type="button"
-                data-action="toggleTransparentPanels"
-                className={cn('btn sm', settings.transparentPanels ? 'primary' : 'ghost')}
-                onClick={() => void updateSettings({ transparentPanels: !settings.transparentPanels })}
-              >
-                <Icon.sparkles size={14} />
-                <span>{settings.transparentPanels ? 'Включено' : 'Включить'}</span>
-              </button>
+              <LiquidSwitch
+                checked={Boolean(settings.transparentPanels)}
+                ariaLabel="Прозрачные плашки и плеер"
+                dataAction="toggleTransparentPanels"
+                onChange={(next) => void updateSettings({ transparentPanels: next })}
+              />
             </div>
 
             <div className="appearance-subrow">
@@ -289,22 +246,26 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               <div className="theme-pills" role="group" aria-label="Режим подложки окна">
                 {(
                   [
-                    ['acrylic', 'Акрил'],
-                    ['blur', 'Блюр'],
+                    ['acrylic', 'Liquid Glass'],
                     ['mica', 'Mica'],
                     ['off', 'Плотно']
                   ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    data-blur-mode={mode}
-                    className={cn('pill-choice sm', settings.blurMode === mode && 'active')}
-                    onClick={() => void updateSettings({ blurMode: mode })}
-                  >
-                    {label}
-                  </button>
-                ))}
+                ).map(([mode, label]) => {
+                  const isActive =
+                    settings.blurMode === mode ||
+                    (mode === 'acrylic' && settings.blurMode === 'blur');
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      data-blur-mode={mode}
+                      className={cn('pill-choice sm', isActive && 'active')}
+                      onClick={() => void updateSettings({ blurMode: mode })}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -379,7 +340,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
 
             {settings.blurMode !== 'off' && (
               <div className="pill-sliders-stack">
-                <PillSlider
+                <LiquidSlider
                   label="Плотность фона (20% — макс. просвет)"
                   valueText={`${Math.round(Math.max(0.2, settings.windowOpacity) * 100)}%`}
                   min={0.2}
@@ -394,7 +355,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
 
             {hasCustomBg && (
               <div className="pill-sliders-stack">
-                <PillSlider
+                <LiquidSlider
                   label="Прозрачность своего фона"
                   valueText={`${Math.round((settings.backgroundOpacity ?? 0.65) * 100)}%`}
                   min={0}
@@ -404,7 +365,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
                   dataSetting="backgroundOpacity"
                   onChange={(value) => void updateSettings({ backgroundOpacity: value })}
                 />
-                <PillSlider
+                <LiquidSlider
                   label="Размытие своего фона"
                   valueText={`${Math.round(settings.backgroundBlur ?? 6)}px`}
                   min={0}
@@ -417,10 +378,10 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               </div>
             )}
           </div>
-        </section>
+        </GlassPanel>
 
         {/* 2. Текст: категории шрифтов + Aa карточки + размер */}
-        <section className="settings-section glass-surface">
+        <GlassPanel as="section" className="settings-section glass-surface" options={{ bezel: 20, depth: 20, gap: 8, shine: 0.24 }}>
           <h3>Текст</h3>
           <div className="appearance-block">
             <div className="appearance-block-head">
@@ -476,20 +437,20 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
             </div>
           </div>
 
-          <label className="toggle">
-            <input
-              type="checkbox"
+          <div className="appearance-subrow">
+            <span className="muted small">Меньше анимаций</span>
+            <LiquidSwitch
               checked={settings.reduceMotion}
-              onChange={(event) => void updateSettings({ reduceMotion: event.target.checked })}
+              ariaLabel="Меньше анимаций"
+              onChange={(next) => void updateSettings({ reduceMotion: next })}
             />
-            <span>Меньше анимаций</span>
-          </label>
-        </section>
+          </div>
+        </GlassPanel>
 
         {/* 3. Микс, кэш и окно */}
-        <section className="settings-section glass-surface">
+        <GlassPanel as="section" className="settings-section glass-surface" options={{ bezel: 20, depth: 20, gap: 8, shine: 0.24 }}>
           <h3>Микс, кэш и окно</h3>
-          <PillSlider
+          <LiquidSlider
             label="Новизна микса по умолчанию"
             valueText={`${Math.round(settings.novelty * 100)}%`}
             min={0}
@@ -524,29 +485,29 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               />
             </div>
           </div>
-          <label className="toggle">
-            <input
-              type="checkbox"
+          <div className="appearance-subrow">
+            <span className="muted small">Поверх всех окон</span>
+            <LiquidSwitch
               checked={settings.alwaysOnTop}
-              onChange={(event) => {
-                void updateSettings({ alwaysOnTop: event.target.checked });
-                setAlwaysOnTop(event.target.checked);
+              ariaLabel="Поверх всех окон"
+              onChange={(next) => {
+                void updateSettings({ alwaysOnTop: next });
+                setAlwaysOnTop(next);
               }}
             />
-            <span>Поверх всех окон</span>
-          </label>
-          <label className="toggle">
-            <input
-              type="checkbox"
+          </div>
+          <div className="appearance-subrow">
+            <span className="muted small">Запускать свёрнутым в трей</span>
+            <LiquidSwitch
               checked={settings.startMinimized}
-              onChange={(event) => void updateSettings({ startMinimized: event.target.checked })}
+              ariaLabel="Запускать свёрнутым в трей"
+              onChange={(next) => void updateSettings({ startMinimized: next })}
             />
-            <span>Запускать свёрнутым в трей</span>
-          </label>
-        </section>
+          </div>
+        </GlassPanel>
 
         {/* 4. Рабочие пространства и аккаунт */}
-        <section className="settings-section glass-surface">
+        <GlassPanel as="section" className="settings-section glass-surface" options={{ bezel: 20, depth: 20, gap: 8, shine: 0.24 }}>
           <h3>Рабочие пространства</h3>
           <div className="workspace-save">
             <input
@@ -607,7 +568,7 @@ export function SettingsPanel({ layout, setLayout }: PanelProps): React.JSX.Elem
               <Icon.logout size={14} /> Отключить VK ({auth?.user?.fullName ?? 'нет'})
             </button>
           </div>
-        </section>
+        </GlassPanel>
       </div>
     </div>
   );

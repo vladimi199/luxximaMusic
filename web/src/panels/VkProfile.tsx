@@ -4,24 +4,40 @@ import { openVkOAuth } from '../bridge';
 import { plural } from '../format';
 import { Icon } from '../icons';
 import { useApp } from '../store';
+import { GlassPanel } from '../components/LiquidGlass';
+import { extractVkToken } from '../lib/liquid-glass';
 
 export function VkProfileView(): React.JSX.Element {
   const { auth, library, setAuth, refreshAuth, refreshLibrary, logout, toast } = useApp();
   const [token, setToken] = useState('');
+  const [extractedFromUrl, setExtractedFromUrl] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const connected = Boolean(auth?.authenticated && !auth.demo);
   const user = connected ? auth?.user : null;
 
+  const handleTokenChange = (raw: string): void => {
+    const clean = extractVkToken(raw);
+    if (raw.includes('access_token=') && clean && clean !== raw.trim()) {
+      setToken(clean);
+      setExtractedFromUrl(true);
+      toast('Токен автоматически вырезан из ссылки VK', 'info');
+      return;
+    }
+    setExtractedFromUrl(false);
+    setToken(raw);
+  };
+
   const connectToken = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    const trimmed = token.trim();
-    if (!trimmed) return;
+    const clean = extractVkToken(token);
+    if (!clean) return;
     setBusy(true);
     try {
-      const info = await api.token(trimmed);
+      const info = await api.token(clean);
       setAuth(info);
       setToken('');
+      setExtractedFromUrl(false);
       await refreshLibrary();
       toast('VK-профиль подключён по токену', 'success');
     } catch (error) {
@@ -54,7 +70,7 @@ export function VkProfileView(): React.JSX.Element {
 
   return (
     <div className="vk-profile-view">
-      <div className="vk-profile-card glass-surface">
+      <GlassPanel className="vk-profile-card glass-surface" options={{ bezel: 20, depth: 22, gap: 8, shine: 0.24 }}>
         <div className="vk-profile-header">
           <div className="vk-profile-avatar">
             {user?.photo ? (
@@ -128,26 +144,30 @@ export function VkProfileView(): React.JSX.Element {
 
         <form className="vk-profile-token-form" onSubmit={(e) => void connectToken(e)}>
           <label className="vk-token-label">
-            <span>{connected ? 'Сменить access_token VK' : 'Подключить по access_token VK'}</span>
-            <span className="muted tiny">Токен шифруется через Windows DPAPI и не попадает в JavaScript.</span>
+            <span>{connected ? 'Сменить access_token VK' : 'Подключить через VK ID или по токену'}</span>
+            <span className="muted tiny">
+              {extractedFromUrl
+                ? 'Токен автоматически вырезан из ссылки — нажмите «Подключить».'
+                : 'Можно вставить целиком ссылку blank.html#access_token=… — токен вырежется сам. Шифруется через Windows DPAPI.'}
+            </span>
           </label>
           <div className="vk-profile-token-row">
             <input
               type="password"
               value={token}
-              onChange={(event) => setToken(event.target.value)}
-              placeholder="Вставьте access_token с правами audio, offline…"
+              onChange={(event) => handleTokenChange(event.target.value)}
+              placeholder="Вставьте access_token или всю ссылку oauth.vk.ru/blank.html#access_token=…"
               autoComplete="off"
             />
-            <button type="submit" className="btn primary" disabled={busy || !token.trim()}>
+            <button type="submit" className="btn primary" disabled={busy || !extractVkToken(token)}>
               {busy ? 'Проверка…' : connected ? 'Обновить токен' : 'Подключить'}
             </button>
             <button type="button" className="btn ghost" onClick={openVkOAuth} disabled={busy}>
-              OAuth VK
+              Войти через VK ID
             </button>
           </div>
         </form>
-      </div>
+      </GlassPanel>
     </div>
   );
 }
