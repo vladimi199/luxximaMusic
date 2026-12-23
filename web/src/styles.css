@@ -7655,6 +7655,9 @@ body .dotify-shell .lg-switch input[type="checkbox"] {
 
 /* Liquid Glass Top Navigation Tabs (refracting moving loupe drop) */
 body .dotify-shell .lg-tabs-bar.top-nav {
+  position: relative !important;
+  isolation: isolate;
+  overflow: visible !important;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -7691,14 +7694,14 @@ body .dotify-shell .lg-tabs-bar .nav-btn.active .nav-btn-content {
   --glass-pill: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.06));
 }
 
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-pill,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-drop,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-shadow,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-veil,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-float,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-top,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-wash,
-body .dotify-shell .lg-tabs-bar:not(.has-active) .lg-stage {
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-pill,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-drop,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-shadow,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-veil,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-float,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-top,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-wash,
+body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-stage {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
