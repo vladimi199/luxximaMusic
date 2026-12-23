@@ -114,3 +114,20 @@ test('профиль приложения, VK-профиль и настройк
     expect(delta!.dh).toBeLessThanOrEqual(2.5);
   }
 });
+
+test('в WebView2 хосте html и body строго прозрачны для просвета Windows', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __luxximaHostEmit?: () => void }).__luxximaHostEmit = () => {};
+  });
+  await page.goto(`/?k=${TOKEN}`);
+  await page.getByRole('button', { name: /Попробовать демо/ }).click();
+  await expect(page.locator('.dotify-shell')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('html')).toHaveAttribute('data-platform', 'webview');
+  await expect(page.locator('html')).toHaveAttribute('data-transparent-bg', 'on');
+  const bg = await page.evaluate(() => ({
+    html: getComputedStyle(document.documentElement).backgroundColor,
+    body: getComputedStyle(document.body).backgroundColor
+  }));
+  expect(bg.html).toBe('rgba(0, 0, 0, 0)');
+  expect(bg.body).toBe('rgba(0, 0, 0, 0)');
+});

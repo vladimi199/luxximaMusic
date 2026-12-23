@@ -30,7 +30,10 @@ export function postToHost(message: HostMessage): boolean {
 }
 
 export function isWebView(): boolean {
-  return Boolean((window as WebViewWindow).chrome?.webview);
+  return Boolean(
+    (window as WebViewWindow).chrome?.webview ||
+      (window as unknown as { __luxximaHostEmit?: unknown }).__luxximaHostEmit
+  );
 }
 
 export function minimize(): void {
