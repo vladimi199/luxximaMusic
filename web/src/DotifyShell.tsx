@@ -224,9 +224,10 @@ export function DotifyShell(): React.JSX.Element {
           <span>luxxima</span>
         </div>
         <GlassTabs
-          className={cn('top-nav', NAV.some((i) => i.id === view) && 'has-active')}
+          className="top-nav"
           aria-label="Разделы"
           activeKey={view}
+          hasActive={NAV.some((i) => i.id === view)}
         >
           {NAV.map((item) => {
             const PanelIcon = Icon[item.icon];

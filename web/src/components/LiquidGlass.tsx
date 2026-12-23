@@ -44,7 +44,7 @@ export function GlassPanel({
   return (
     <Tag
       ref={ref as never}
-      className={cn('lg-surface', className)}
+      className={cn('lg-surface', 'lg-host', className)}
       style={style}
       {...rest}
     >
@@ -58,6 +58,7 @@ export function GlassTabs({
   style,
   options,
   activeKey,
+  hasActive = true,
   children,
   ...rest
 }: {
@@ -65,6 +66,7 @@ export function GlassTabs({
   style?: CSSProperties;
   options?: TabsOptions;
   activeKey?: string | number;
+  hasActive?: boolean;
   children?: ReactNode;
 } & React.HTMLAttributes<HTMLElement>): React.JSX.Element {
   const ref = useRef<HTMLElement | null>(null);
@@ -90,12 +92,13 @@ export function GlassTabs({
     if (!el) return;
     const ctrl = glass.get(el);
     if (ctrl) ctrl.refresh();
-  }, [activeKey]);
+  }, [activeKey, hasActive]);
 
   return (
     <nav
       ref={ref}
-      className={cn('lg-tabs-bar', className)}
+      className={cn('lg-tabs-bar', 'lg-host', 'lg-tabs', className)}
+      data-has-active={hasActive ? 'true' : 'false'}
       style={style}
       {...rest}
     >
@@ -152,7 +155,7 @@ export function LiquidSlider({
         <span className="lg-slider-label">{label}</span>
         <span className="lg-slider-value">{valueText}</span>
       </div>
-      <div ref={hostRef} className="lg-slider-control">
+      <div ref={hostRef} className="lg-slider-control lg-host lg-slider">
         <input
           type="range"
           aria-label={label}
@@ -211,7 +214,7 @@ export function LiquidScrubber({
   }, [value, max]);
 
   return (
-    <div ref={hostRef} className={cn('lg-scrubber-control', className)}>
+    <div ref={hostRef} className={cn('lg-scrubber-control', 'lg-host', 'lg-scrubber', className)}>
       <input
         type="range"
         min={min}
@@ -259,7 +262,7 @@ export function LiquidSwitch({
   }, [checked]);
 
   return (
-    <label ref={hostRef} className="lg-switch-control" data-action={dataAction}>
+    <label ref={hostRef} className="lg-switch-control lg-host lg-switch" data-action={dataAction}>
       <input
         type="checkbox"
         aria-label={ariaLabel}
