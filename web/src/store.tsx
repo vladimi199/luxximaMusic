@@ -9,7 +9,7 @@ import {
   type ReactNode
 } from 'react';
 import { api, ApiError, streamUrl } from './api';
-import { setAlwaysOnTop, setWindowAppearance } from './bridge';
+import { isWebView, setAlwaysOnTop, setWindowAppearance } from './bridge';
 import { glass } from './lib/liquid-glass';
 import type { AppMe, AuthInfo, CatalogHome, LibraryResponse, Settings, Track } from './types';
 
@@ -130,7 +130,7 @@ export function applySettings(settings: Settings): void {
   root.dataset.blur = settings.blurMode;
   root.dataset.transparentBg = isTransparentBg ? 'on' : 'off';
   root.dataset.transparentPanels = settings.transparentPanels ? 'on' : 'off';
-  root.dataset.platform = navigator.userAgent.includes('WebView2') ? 'webview' : 'browser';
+  root.dataset.platform = isWebView() ? 'webview' : 'browser';
 
   // Refresh live Liquid Glass filters immediately when blur, theme, or accent changes
   requestAnimationFrame(() => {

@@ -197,7 +197,7 @@ pub fn disable_acrylic(hwnd: isize) {
 pub fn apply_appearance(
     hwnd: isize,
     opacity: f64,
-    _blur_strength: f64,
+    blur_strength: f64,
     blur_mode: &str,
     tint_color: &str,
     theme: &str,
@@ -206,6 +206,7 @@ pub fn apply_appearance(
         return;
     }
     let clamped = opacity.clamp(0.20, 1.0);
+    let clamped_blur = blur_strength.clamp(0.0, 40.0);
     let theme_l = theme.trim().to_lowercase();
     let blur_l = blur_mode.trim().to_lowercase();
     let is_light = matches!(theme_l.as_str(), "light" | "frost" | "paper");
@@ -236,10 +237,17 @@ pub fn apply_appearance(
             let _ = set_backdrop(hwnd, 2); // DWMSBT_MAINWINDOW (Mica)
         }
         _ => {
-            // Stable Liquid Glass / Acrylic backdrop (maps legacy "blur" here too)
+            // Stable Liquid Glass / Acrylic backdrop (maps legacy "blur" here too).
+            // At blurStrength <= 1px -> crystal-clear see-through glass (no OS blur).
+            // Above 1px -> native Windows Acrylic blur with dynamic opacity alpha.
             let _ = set_backdrop(hwnd, 0);
+            extend_glass_frame(hwnd);
             set_dwm_empty_blur_behind(hwnd, true);
-            enable_acrylic(hwnd, alpha, r, g, b);
+            if clamped_blur <= 1.0 {
+                disable_acrylic(hwnd);
+            } else {
+                enable_acrylic(hwnd, alpha, r, g, b);
+            }
         }
     }
 }
