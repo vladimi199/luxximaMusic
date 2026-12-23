@@ -13,7 +13,7 @@ import { SettingsPanel } from './panels/Settings';
 import { Dock } from './components/Dock';
 import { loadLayout, saveLayout, type LayoutState } from './layout';
 import { closeWindow, maximize, minimize, onHostMessage, openVkOAuth, startDrag } from './bridge';
-import { GlassPanel, GlassTabs, LiquidScrubber } from './components/LiquidGlass';
+import { GlassPanel, LiquidScrubber } from './components/LiquidGlass';
 import { extractVkToken } from './lib/liquid-glass';
 import type { CatalogAlbumDetail, MixItem, Playlist, Track } from './types';
 
@@ -223,12 +223,7 @@ export function DotifyShell(): React.JSX.Element {
           <img src="/logo.png" alt="luxxima" className="nav-brand-logo" width={22} height={22} />
           <span>luxxima</span>
         </div>
-        <GlassTabs
-          className="top-nav"
-          aria-label="Разделы"
-          activeKey={view}
-          hasActive={NAV.some((i) => i.id === view)}
-        >
+        <nav className="top-nav" aria-label="Разделы">
           {NAV.map((item) => {
             const PanelIcon = Icon[item.icon];
             const active = view === item.id;
@@ -245,6 +240,14 @@ export function DotifyShell(): React.JSX.Element {
                   setView(item.id);
                 }}
               >
+                {active && (
+                  <motion.span
+                    layoutId="top-nav-glass-pill"
+                    className="nav-glass-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34, mass: 0.7 }}
+                    aria-hidden="true"
+                  />
+                )}
                 <span className="nav-btn-content">
                   <PanelIcon size={17} />
                   <span>{item.label}</span>
@@ -252,7 +255,7 @@ export function DotifyShell(): React.JSX.Element {
               </button>
             );
           })}
-        </GlassTabs>
+        </nav>
         <div className="nav-right">
           <button
             type="button"

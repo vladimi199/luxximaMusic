@@ -7653,58 +7653,59 @@ body .dotify-shell .lg-switch input[type="checkbox"] {
   --glass-track: color-mix(in srgb, var(--ink) 20%, transparent);
 }
 
-/* Liquid Glass Top Navigation Tabs (refracting moving loupe drop) */
-body .dotify-shell .lg-tabs-bar.top-nav {
+/* Top Navigation Tabs: crisp Liquid Glass spring pill behind labels (never overlaps or shifts) */
+body .dotify-shell .top-nav {
   position: relative !important;
-  isolation: isolate;
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   overflow: visible !important;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  --glass-accent: var(--accent);
-  --glass-pill: color-mix(in srgb, var(--accent) 18%, transparent);
+  padding: 2px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
 }
 
-body .dotify-shell .lg-tabs-bar .nav-btn {
-  position: relative;
-  border-radius: 999px;
-  padding: 7px 13px;
+body .dotify-shell .top-nav .nav-btn {
+  position: relative !important;
+  border-radius: 999px !important;
+  padding: 7px 13px !important;
   color: var(--ink) !important;
   background: transparent !important;
+  isolation: isolate;
 }
 
-body .dotify-shell .lg-tabs-bar .nav-btn.active {
-  color: var(--accent) !important;
-  font-weight: 700;
+body .dotify-shell .top-nav .nav-btn:hover:not(.active) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent) !important;
 }
 
-body .dotify-shell .lg-tabs-bar .nav-btn.active svg,
-body .dotify-shell .lg-tabs-bar .nav-btn.active .nav-btn-content {
-  color: var(--accent) !important;
+body .dotify-shell .top-nav .nav-btn.active {
+  color: var(--accent-ink) !important;
+  font-weight: 600 !important;
 }
 
-/* Dark theme contrast when accent is pure white or black */
-:root[data-theme="dark"] body .dotify-shell .lg-tabs-bar {
-  --glass-pill: rgba(255, 255, 255, 0.16);
+body .dotify-shell .top-nav .nav-btn.active svg,
+body .dotify-shell .top-nav .nav-btn.active .nav-btn-content {
+  color: var(--accent-ink) !important;
 }
 
-:root[data-theme="light"] body .dotify-shell .lg-tabs-bar {
-  --glass-pill: color-mix(in srgb, var(--accent) 14%, rgba(0, 0, 0, 0.06));
-}
-
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-pill,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-drop,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-shadow,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-veil,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-float,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-top,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-wash,
-body .dotify-shell .lg-tabs-bar[data-has-active="false"] .lg-stage {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
+body .dotify-shell .nav-glass-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  z-index: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 92%, #ffffff 8%),
+    var(--accent)
+  );
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+  pointer-events: none;
 }
 
 /* Crisp contrast for top-right profile avatar in both Light and Dark themes */
@@ -7737,10 +7738,14 @@ body .dotify-shell .track-row.is-active .badge {
 }
 
 /* Liquid Glass Surface panels inherit live unitless --glass-blur from :root */
+body .dotify-shell {
+  grid-template-rows: 62px minmax(0, 1fr) auto !important;
+}
+
 body .dotify-shell .now-bar {
   height: auto !important;
   min-height: 76px !important;
-  padding: 10px 20px 12px !important;
+  padding: 9px 18px 10px !important;
 }
 
 body .dotify-shell .now-bar-center {

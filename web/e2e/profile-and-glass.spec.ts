@@ -91,24 +91,26 @@ test('профиль приложения, VK-профиль и настройк
   await page.locator('button[data-action="clearBackground"]').click();
   await expect(page.locator('.dotify-custom-bg')).toHaveCount(0);
 
-  // 5. После выхода из Настроек капсула Liquid Glass в шапке не должна съезжать
-  for (const tabLabel of ['Библиотека', 'Плейлисты']) {
+  // 5. После выхода из Настроек капсула активной вкладки совпадает с кнопкой и не перекрывает соседние вкладки
+  for (const tabLabel of ['Поиск', 'Библиотека', 'Плейлисты']) {
     await page.locator('.top-nav > .nav-btn', { hasText: tabLabel }).click();
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(350);
     const delta = await page.evaluate(() => {
-      const nav = document.querySelector('.top-nav');
-      const pill = nav?.querySelector('.lg-pill')?.getBoundingClientRect();
-      const btn = nav?.querySelector('.nav-btn.active')?.getBoundingClientRect();
-      if (!pill || !btn) return null;
+      const btn = document.querySelector('.top-nav .nav-btn.active');
+      const pill = btn?.querySelector('.nav-glass-pill')?.getBoundingClientRect();
+      const rect = btn?.getBoundingClientRect();
+      if (!pill || !rect) return null;
       return {
-        dx: Math.abs(pill.left - btn.left),
-        dy: Math.abs(pill.top - btn.top),
-        dw: Math.abs(pill.width - btn.width)
+        dx: Math.abs(pill.left - rect.left),
+        dy: Math.abs(pill.top - rect.top),
+        dw: Math.abs(pill.width - rect.width),
+        dh: Math.abs(pill.height - rect.height)
       };
     });
     expect(delta).not.toBeNull();
-    expect(delta!.dx).toBeLessThan(3);
-    expect(delta!.dy).toBeLessThan(3);
-    expect(delta!.dw).toBeLessThan(3);
+    expect(delta!.dx).toBeLessThanOrEqual(2.5);
+    expect(delta!.dy).toBeLessThanOrEqual(2.5);
+    expect(delta!.dw).toBeLessThanOrEqual(2.5);
+    expect(delta!.dh).toBeLessThanOrEqual(2.5);
   }
 });
